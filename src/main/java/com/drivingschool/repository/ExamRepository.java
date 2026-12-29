@@ -9,11 +9,12 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Exam Repository - Data Access Layer using raw SQL
+ * Exam Repository - Data Access Layer using raw SQL (includes DRPCIV sync metadata)
  */
 @Repository
 public class ExamRepository {
@@ -31,21 +32,28 @@ public class ExamRepository {
         exam.setStatus(rs.getString("Status"));
         exam.setTraineeId(rs.getInt("TraineeID"));
 
-        // trainee name might not exist in all queries
+        try {
+            exam.setDrpcivConfirmationCode(rs.getString("DrpcivConfirmationCode"));
+            exam.setExamCenter(rs.getString("ExamCenter"));
+            exam.setSlotTime(rs.getString("SlotTime"));
+            exam.setDrpcivSyncStatus(rs.getString("DrpcivSyncStatus"));
+            if (rs.getTimestamp("LastSyncedAt") != null) {
+                exam.setLastSyncedAt(rs.getTimestamp("LastSyncedAt").toLocalDateTime());
+            }
+        } catch (Exception ignored) {}
+
         try {
             exam.setTraineeName(rs.getString("TraineeName"));
-        } catch (Exception e) {
-            // ignore if column doesn't exist
-        }
+        } catch (Exception ignored) {}
 
         return exam;
     };
 
-    // Find all exams with trainee information
     public List<Exam> findAll() {
         String sql = """
             SELECT
                 e.ExamID, e.ExamType, e.ScheduledDate, e.Status, e.TraineeID,
+                e.DrpcivConfirmationCode, e.ExamCenter, e.SlotTime, e.DrpcivSyncStatus, e.LastSyncedAt,
                 CONCAT(t.FirstName, ' ', t.LastName) AS TraineeName
             FROM Exam e
             LEFT JOIN Trainee t ON e.TraineeID = t.TraineeID
@@ -55,11 +63,11 @@ public class ExamRepository {
         return jdbcTemplate.query(sql, examRowMapper);
     }
 
-    // Find exam by id
     public Exam findById(Integer examId) {
         String sql = """
             SELECT
                 e.ExamID, e.ExamType, e.ScheduledDate, e.Status, e.TraineeID,
+                e.DrpcivConfirmationCode, e.ExamCenter, e.SlotTime, e.DrpcivSyncStatus, e.LastSyncedAt,
                 CONCAT(t.FirstName, ' ', t.LastName) AS TraineeName
             FROM Exam e
             LEFT JOIN Trainee t ON e.TraineeID = t.TraineeID
@@ -70,11 +78,11 @@ public class ExamRepository {
         return exams.isEmpty() ? null : exams.getFirst();
     }
 
-    // Find all exams for a specific trainee
     public List<Exam> findByTraineeId(Integer traineeId) {
         String sql = """
             SELECT
-                e.ExamID, e.ExamType, e.ScheduledDate, e.Status, e.TraineeID
+                e.ExamID, e.ExamType, e.ScheduledDate, e.Status, e.TraineeID,
+                e.DrpcivConfirmationCode, e.ExamCenter, e.SlotTime, e.DrpcivSyncStatus, e.LastSyncedAt
             FROM Exam e
             WHERE e.TraineeID = ?
             ORDER BY e.ScheduledDate DESC
@@ -83,11 +91,11 @@ public class ExamRepository {
         return jdbcTemplate.query(sql, examRowMapper, traineeId);
     }
 
-    // Find exams by type
     public List<Exam> findByExamType(String examType) {
         String sql = """
             SELECT
                 e.ExamID, e.ExamType, e.ScheduledDate, e.Status, e.TraineeID,
+                e.DrpcivConfirmationCode, e.ExamCenter, e.SlotTime, e.DrpcivSyncStatus, e.LastSyncedAt,
                 CONCAT(t.FirstName, ' ', t.LastName) AS TraineeName
             FROM Exam e
             LEFT JOIN Trainee t ON e.TraineeID = t.TraineeID
@@ -98,11 +106,11 @@ public class ExamRepository {
         return jdbcTemplate.query(sql, examRowMapper, examType);
     }
 
-    // Find exams by status
     public List<Exam> findByStatus(String status) {
         String sql = """
             SELECT
                 e.ExamID, e.ExamType, e.ScheduledDate, e.Status, e.TraineeID,
+                e.DrpcivConfirmationCode, e.ExamCenter, e.SlotTime, e.DrpcivSyncStatus, e.LastSyncedAt,
                 CONCAT(t.FirstName, ' ', t.LastName) AS TraineeName
             FROM Exam e
             LEFT JOIN Trainee t ON e.TraineeID = t.TraineeID
@@ -113,11 +121,12 @@ public class ExamRepository {
         return jdbcTemplate.query(sql, examRowMapper, status);
     }
 
-    // Save new exam (INSERT)
     public Integer save(Exam exam) {
         String sql = """
-            INSERT INTO Exam (ExamType, ScheduledDate, Status, TraineeID)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO Exam (
+                ExamType, ScheduledDate, Status, TraineeID,
+                DrpcivConfirmationCode, ExamCenter, SlotTime, DrpcivSyncStatus, LastSyncedAt
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -128,26 +137,42 @@ public class ExamRepository {
             ps.setDate(2, java.sql.Date.valueOf(exam.getScheduledDate()));
             ps.setString(3, exam.getStatus());
             ps.setInt(4, exam.getTraineeId());
+            ps.setString(5, exam.getDrpcivConfirmationCode());
+            ps.setString(6, exam.getExamCenter());
+            ps.setString(7, exam.getSlotTime());
+            ps.setString(8, exam.getDrpcivSyncStatus() != null ? exam.getDrpcivSyncStatus() : "LOCAL_ONLY");
+            if (exam.getLastSyncedAt() != null) {
+                ps.setTimestamp(9, Timestamp.valueOf(exam.getLastSyncedAt()));
+            } else {
+                ps.setNull(9, java.sql.Types.TIMESTAMP);
+            }
             return ps;
         }, keyHolder);
 
-
         Map<String, Object> keys = keyHolder.getKeys();
-        if (keys != null && keys.containsKey("EXAMID")) {
-            return ((Number) keys.get("EXAMID")).intValue();
+        if (keys != null) {
+            for (Map.Entry<String, Object> entry : keys.entrySet()) {
+                if ("EXAMID".equalsIgnoreCase(entry.getKey())) {
+                    return ((Number) entry.getValue()).intValue();
+                }
+            }
         }
 
         throw new IllegalStateException("Failed to retrieve generated exam ID");
     }
 
-    // Update existing exam
     public void update(Exam exam) {
         String sql = """
             UPDATE Exam SET
                 ExamType = ?,
                 ScheduledDate = ?,
                 Status = ?,
-                TraineeID = ?
+                TraineeID = ?,
+                DrpcivConfirmationCode = COALESCE(?, DrpcivConfirmationCode),
+                ExamCenter = COALESCE(?, ExamCenter),
+                SlotTime = COALESCE(?, SlotTime),
+                DrpcivSyncStatus = COALESCE(?, DrpcivSyncStatus),
+                LastSyncedAt = COALESCE(?, LastSyncedAt)
             WHERE ExamID = ?
             """;
 
@@ -156,31 +181,34 @@ public class ExamRepository {
                 exam.getScheduledDate(),
                 exam.getStatus(),
                 exam.getTraineeId(),
+                exam.getDrpcivConfirmationCode(),
+                exam.getExamCenter(),
+                exam.getSlotTime(),
+                exam.getDrpcivSyncStatus(),
+                exam.getLastSyncedAt() != null ? Timestamp.valueOf(exam.getLastSyncedAt()) : null,
                 exam.getExamId()
         );
     }
 
-    // Delete exam by id
     public void delete(Integer examId) {
-        String sql = "DELETE FROM Exam WHERE ExamID = ?";
-        jdbcTemplate.update(sql, examId);
+        jdbcTemplate.update("DELETE FROM Exam WHERE ExamID = ?", examId);
     }
 
-    // Count total exams
     public Integer count() {
-        String sql = "SELECT COUNT(*) FROM Exam";
-        return jdbcTemplate.queryForObject(sql, Integer.class);
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM Exam", Integer.class);
     }
 
-    // Count exams by status
     public Integer countByStatus(String status) {
-        String sql = "SELECT COUNT(*) FROM Exam WHERE Status = ?";
-        return jdbcTemplate.queryForObject(sql, Integer.class, status);
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM Exam WHERE Status = ?", Integer.class, status);
     }
 
-    // Count exams by type
     public Integer countByType(String examType) {
-        String sql = "SELECT COUNT(*) FROM Exam WHERE ExamType = ?";
-        return jdbcTemplate.queryForObject(sql, Integer.class, examType);
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM Exam WHERE ExamType = ?", Integer.class, examType);
+    }
+
+    public Integer countSynced() {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM Exam WHERE DrpcivSyncStatus = 'SYNCED'", Integer.class);
+        return count != null ? count : 0;
     }
 }

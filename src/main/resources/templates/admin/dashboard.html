@@ -271,6 +271,19 @@
         <a href="/logout" class="btn btn-danger">🚪 Logout</a>
     </div>
 
+    <div th:if="${successMessage}"
+         style="background: #d4edda; color: #155724; border-left: 4px solid #28a745; padding: 14px 20px; border-radius: 10px; margin-bottom: 20px; font-weight: 500;"
+         th:text="${successMessage}"></div>
+
+    <div th:if="${pendingChangeRequestsCount != null and pendingChangeRequestsCount > 0}"
+         style="background: #fffbeb; color: #92400e; border-left: 5px solid #f59e0b; padding: 15px 20px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+            🔔 <strong th:text="${pendingChangeRequestsCount} + ' pending instructor change request(s)'">1 pending request</strong>
+            awaiting Administrator review.
+        </div>
+        <a href="/admin/trainees" class="btn" style="background: #f59e0b; color: white; padding: 8px 16px; font-size: 13px;">Review Requests →</a>
+    </div>
+
     <!-- Statistics Overview -->
     <div class="stats-grid">
         <div class="stat-card">
@@ -307,6 +320,64 @@
             <div class="label">Total Revenue (RON)</div>
             <div class="sublabel" th:text="${#numbers.formatDecimal(stats.monthlyRevenue, 0, 2)} + ' this month'">0 this month</div>
         </div>
+        <div class="stat-card">
+            <div class="icon">🤖</div>
+            <div class="number" style="color: #6366f1;" th:text="${#numbers.formatDecimal(stats.aiMonthlyRevenue, 0, 0)} + ' RON'">98 RON</div>
+            <div class="label">AI Pro Monthly Revenue</div>
+            <div class="sublabel" th:text="${stats.aiProSubscribers} + ' active AI Pro trainee(s)'">2 active AI Pro trainee(s)</div>
+        </div>
+    </div>
+
+    <!-- SaaS & Platform Revenue Streams Panel (Business Model Canvas) -->
+    <div class="card" style="margin-bottom: 25px;" th:if="${revenueSummary != null}">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid #f0f0f0;">
+            <div>
+                <h2 style="margin: 0; padding: 0; border: none;">💼 Platform Revenue Streams & SaaS Subscription</h2>
+                <p style="font-size: 13px; color: #6c757d; margin-top: 4px;">
+                    School: <strong th:text="${revenueSummary.schoolSubscription.schoolName}">DriveSmart Bucuresti</strong>
+                    (<span th:text="${revenueSummary.schoolSubscription.city}">Bucharest</span>)
+                    • Combined Platform Value:
+                    <strong style="color: #667eea;" th:text="${#numbers.formatDecimal(revenueSummary.totalPlatformValue, 0, 2)} + ' RON'">1500 RON</strong>
+                </p>
+            </div>
+            <form th:action="@{/admin/saas/plan}" method="post" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <label for="planTier" style="font-size: 13px; font-weight: 600; color: #495057;">SaaS Tier:</label>
+                <select id="planTier" name="planTier" style="padding: 7px 10px; border: 2px solid #dee2e6; border-radius: 6px; font-size: 13px;">
+                    <option value="STARTER" th:selected="${revenueSummary.schoolSubscription.planTier == 'STARTER'}">STARTER — 299 RON/mo (7% comm.)</option>
+                    <option value="PRO" th:selected="${revenueSummary.schoolSubscription.planTier == 'PRO'}">PRO — 499 RON/mo (5% comm.)</option>
+                    <option value="ENTERPRISE" th:selected="${revenueSummary.schoolSubscription.planTier == 'ENTERPRISE'}">ENTERPRISE — 899 RON/mo (3% comm.)</option>
+                </select>
+                <button type="submit" class="btn" style="background: #667eea; color: white; padding: 8px 14px; font-size: 13px;">Update Plan</button>
+            </form>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+            <div style="background: #f8f9fa; padding: 16px; border-radius: 10px; border-left: 4px solid #667eea;">
+                <div style="font-size: 12px; font-weight: 700; color: #667eea;">1. ABONAMENT SAAS (SCHOOL FEE)</div>
+                <div style="font-size: 24px; font-weight: 800; color: #212529; margin: 6px 0;"
+                     th:text="${#numbers.formatDecimal(revenueSummary.schoolSubscription.monthlyFee, 0, 0)} + ' RON / mo'">499 RON / mo</div>
+                <div style="font-size: 12px; color: #6c757d;">
+                    Active Plan: <strong th:text="${revenueSummary.schoolSubscription.planTier}">PRO</strong>
+                </div>
+            </div>
+            <div style="background: #f8f9fa; padding: 16px; border-radius: 10px; border-left: 4px solid #28a745;">
+                <div style="font-size: 12px; font-weight: 700; color: #28a745;">2. COMISION INTERMEDIERE</div>
+                <div style="font-size: 24px; font-weight: 800; color: #212529; margin: 6px 0;"
+                     th:text="${#numbers.formatDecimal(revenueSummary.intermediationCommissionEarned, 0, 2)} + ' RON'">1100 RON</div>
+                <div style="font-size: 12px; color: #6c757d;">
+                    <strong th:text="${revenueSummary.commissionRatePct} + '%'">5%</strong> of
+                    <span th:text="${#numbers.formatDecimal(revenueSummary.totalSchoolEnrollmentPayments, 0, 2)} + ' RON'">22000 RON</span> tuition volume
+                </div>
+            </div>
+            <div style="background: #f8f9fa; padding: 16px; border-radius: 10px; border-left: 4px solid #6366f1;">
+                <div style="font-size: 12px; font-weight: 700; color: #6366f1;">3. TAXĂ SERVICII AI (TRAINEES)</div>
+                <div style="font-size: 24px; font-weight: 800; color: #212529; margin: 6px 0;"
+                     th:text="${#numbers.formatDecimal(revenueSummary.aiProMonthlyRevenue, 0, 0)} + ' RON / mo'">98 RON / mo</div>
+                <div style="font-size: 12px; color: #6c757d;">
+                    <strong th:text="${revenueSummary.aiProSubscribers}">2</strong> active AI Pro subscriber(s) × 49 RON/mo
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Quick Access Modules -->
@@ -341,11 +412,6 @@
             <div class="icon">📅</div>
             <div class="title">Sessions</div>
             <div class="count" th:text="${stats.totalSessions}">0</div>
-        </a>
-        <a href="/admin/reports" class="module-card">
-            <div class="icon">📊</div>
-            <div class="title">Reports & Analytics</div>
-            <div class="count">4 Queries</div>
         </a>
     </div>
 

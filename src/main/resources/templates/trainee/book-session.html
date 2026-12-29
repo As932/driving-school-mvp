@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book a Driving Lesson - Driving School</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .header h1 { color: #11998e; font-size: 28px; margin-bottom: 8px; }
+        .header p { color: #6c757d; }
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.25s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(17, 153, 142, 0.35); }
+        .btn-outline {
+            background: white;
+            color: #11998e;
+            border: 2px solid #11998e;
+        }
+        .btn-outline:hover, .btn-outline.active {
+            background: #11998e;
+            color: white;
+        }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-sm { padding: 7px 14px; font-size: 13px; }
+        .alert {
+            padding: 14px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .alert-success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .alert-error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .card-header h2 { color: #495057; font-size: 20px; }
+        .instructor-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f0fdf9;
+            border: 1px solid #b2f5ea;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 16px;
+        }
+        .slot-card {
+            border: 1px solid #e2e8f0;
+            border-left: 5px solid #11998e;
+            border-radius: 10px;
+            padding: 18px;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .slot-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+        }
+        .slot-date { font-size: 16px; font-weight: 700; color: #1e293b; }
+        .slot-time { font-size: 15px; font-weight: 600; color: #11998e; margin-top: 4px; }
+        .slot-meta { font-size: 13px; color: #64748b; margin-top: 6px; line-height: 1.5; }
+        .slot-note {
+            background: #e6fffa;
+            color: #0d7a71;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .upcoming-list { display: flex; flex-direction: column; gap: 10px; }
+        .upcoming-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .no-data { text-align: center; padding: 45px 20px; color: #6c757d; }
+        .no-data .icon { font-size: 46px; margin-bottom: 10px; opacity: 0.6; }
+        .badge-top {
+            background: #fff3cd;
+            color: #856404;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🗓️ Book a Driving Lesson</h1>
+        <p>Take full control of your schedule — pick an open slot and confirm your next practical lesson instantly.</p>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-group">
+            <a href="/trainee/dashboard" class="btn btn-primary">← Dashboard</a>
+            <a href="/trainee/sessions" class="btn btn-outline">📅 My Sessions</a>
+            <a href="/trainee/instructors" class="btn btn-outline">⭐ Instructors & Reviews</a>
+        </div>
+        <a href="/logout" class="btn btn-danger">🚪 Logout</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <!-- Assigned Instructor Banner -->
+    <div class="instructor-banner" th:if="${assignedInstructor != null}">
+        <div>
+            <div style="font-size: 13px; color: #0d7a71; font-weight: 600;">YOUR ASSIGNED INSTRUCTOR</div>
+            <div style="font-size: 18px; font-weight: 700; color: #1e293b; margin-top: 3px;">
+                <span th:text="${assignedInstructor.fullName}">Vasile Stanciu</span>
+                <span class="badge-top" th:if="${assignedInstructor.topRated}">⭐ Top Rated</span>
+            </div>
+            <div style="font-size: 13px; color: #475569; margin-top: 4px;">
+                🚗 <span th:text="${assignedInstructor.carInfo}">Volkswagen Golf (Manual)</span>
+                &nbsp;•&nbsp;
+                ★ <span th:text="${#numbers.formatDecimal(assignedInstructor.averageRating, 1, 1)}">5.0</span>
+                (<span th:text="${assignedInstructor.reviewCount}">2</span> reviews)
+            </div>
+        </div>
+        <div class="nav-group">
+            <a th:href="@{/trainee/instructors/{id}(id=${assignedInstructor.instructorId})}" class="btn btn-outline btn-sm">View Profile & Reviews</a>
+            <a href="/trainee/instructors" class="btn btn-primary btn-sm">⭐ Browse Instructors</a>
+        </div>
+    </div>
+
+    <!-- Available Slots Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2>✨ Available Time Slots (<span th:text="${availableSlots.size()}">0</span>)</h2>
+            <div class="nav-group">
+                <a href="/trainee/book?scope=assigned"
+                   class="btn btn-outline btn-sm"
+                   th:classappend="${scope != 'all' ? 'active' : ''}">
+                    My Instructor Only
+                </a>
+                <a href="/trainee/book?scope=all"
+                   class="btn btn-outline btn-sm"
+                   th:classappend="${scope == 'all' ? 'active' : ''}">
+                    All Instructors
+                </a>
+            </div>
+        </div>
+
+        <div class="slots-grid" th:if="${not #lists.isEmpty(availableSlots)}">
+            <div class="slot-card" th:each="slot : ${availableSlots}">
+                <div>
+                    <div class="slot-date" th:text="${#temporals.format(slot.startDateTime, 'EEE, dd MMM yyyy')}">Tue, 29 Dec 2026</div>
+                    <div class="slot-time">
+                        🕒 <span th:text="${#temporals.format(slot.startDateTime, 'HH:mm')}">09:00</span>
+                        – <span th:text="${#temporals.format(slot.endDateTime, 'HH:mm')}">10:30</span>
+                        (<span th:text="${#numbers.formatDecimal(slot.durationHours, 1, 1)}">1.5</span>h)
+                    </div>
+                    <div class="slot-meta">
+                        <div>👨‍🏫 <strong th:text="${slot.instructorName}">Instructor Name</strong></div>
+                        <div th:if="${slot.carInfo != null}">🚗 <span th:text="${slot.carInfo}">VW Golf (Manual)</span></div>
+                    </div>
+                </div>
+                <div th:if="${slot.notes != null && !slot.notes.isEmpty()}" class="slot-note" th:text="'📌 Focus: ' + ${slot.notes}">
+                    📌 Focus: City traffic
+                </div>
+                <form th:action="@{/trainee/book/{id}(id=${slot.slotId})}" method="post">
+                    <input type="hidden" name="scope" th:value="${scope}"/>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;"
+                            onclick="return confirm('Confirm booking this driving lesson?');">
+                        ✅ Book This Slot
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="no-data" th:if="${#lists.isEmpty(availableSlots)}">
+            <div class="icon">📭</div>
+            <h3>No Open Slots Available</h3>
+            <p style="margin-top: 6px;">Your instructor hasn't published open slots yet. Try checking "All Instructors" or check back soon.</p>
+        </div>
+    </div>
+
+    <!-- Your Upcoming Booked Sessions -->
+    <div class="card">
+        <div class="card-header">
+            <h2>📅 Your Upcoming Scheduled Sessions</h2>
+            <a href="/trainee/sessions" class="btn btn-outline btn-sm">View Full History</a>
+        </div>
+
+        <div class="upcoming-list" th:if="${not #lists.isEmpty(upcomingSessions)}">
+            <div class="upcoming-row" th:each="s : ${upcomingSessions}">
+                <div>
+                    <strong th:text="${#temporals.format(s.startDateTime, 'EEE, dd MMM yyyy • HH:mm')}">Wed, 30 Dec 2026 • 10:00</strong>
+                    <span style="color: #6c757d;"> – <span th:text="${#temporals.format(s.endDateTime, 'HH:mm')}">11:30</span></span>
+                    <div style="font-size: 13px; color: #495057; margin-top: 4px;">
+                        <span th:text="${s.sessionType}">Practical</span> with
+                        <strong th:text="${s.instructorName}">Instructor</strong>
+                    </div>
+                </div>
+                <form th:if="${s.practical}" th:action="@{/trainee/sessions/{id}/cancel(id=${s.sessionId})}" method="post">
+                    <input type="hidden" name="redirectTo" value="/trainee/book"/>
+                    <button type="submit" class="btn btn-danger btn-sm"
+                            onclick="return confirm('Cancel this lesson? The time slot will be released back to your instructor.');">
+                        ✖ Cancel Lesson
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="no-data" th:if="${#lists.isEmpty(upcomingSessions)}" style="padding: 25px;">
+            <p>You have no upcoming scheduled sessions yet. Pick a slot above to book one!</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

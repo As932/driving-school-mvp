@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bucharest Route Generator - Driving School</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        body.theme-trainee { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        body.theme-instructor { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            background: white;
+            padding: 26px 30px;
+            border-radius: 15px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .theme-trainee .header h1 { color: #11998e; font-size: 28px; margin-bottom: 5px; }
+        .theme-instructor .header h1 { color: #667eea; font-size: 28px; margin-bottom: 5px; }
+        .header p { color: #6c757d; }
+        .city-pill {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 14px 20px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.2s;
+        }
+        .theme-trainee .btn-primary { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+        .theme-instructor .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-outline { background: white; color: #334155; border: 2px solid #cbd5e1; }
+        .btn-outline:hover { background: #f1f5f9; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .alert {
+            padding: 13px 18px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-weight: 500;
+        }
+        .alert-success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .alert-error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 370px 1fr;
+            gap: 20px;
+            align-items: start;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 980px) {
+            .main-layout { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .card h2 {
+            color: #1e293b;
+            font-size: 18px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+        .form-group { margin-bottom: 14px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+        .skills-box {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .skill-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+            background: #f8fafc;
+            cursor: pointer;
+        }
+        .skill-chip input { cursor: pointer; }
+        #routeMap {
+            width: 100%;
+            height: 460px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            z-index: 1;
+        }
+        .route-summary-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .meta-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+        .pill {
+            padding: 4px 11px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .pill-beginner { background: #d1fae5; color: #065f46; }
+        .pill-intermediate { background: #fef3c7; color: #92400e; }
+        .pill-exam { background: #fee2e2; color: #991b1b; }
+        .pill-info { background: #e0f2fe; color: #075985; }
+        .pill-rec { background: #ede9fe; color: #5b21b6; }
+        .tip-box {
+            margin-top: 14px;
+            padding: 13px 16px;
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #78350f;
+            line-height: 1.5;
+        }
+        .checkpoint-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .cp-item {
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0284c7;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .cp-item:hover { background: #f0f9ff; transform: translateY(-2px); }
+        .cp-title { font-weight: 700; font-size: 13px; color: #0f172a; margin-bottom: 4px; }
+        .cp-skill {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #e0f2fe;
+            color: #0369a1;
+            margin-bottom: 5px;
+        }
+        .cp-tip { font-size: 12px; color: #475569; line-height: 1.4; }
+        .saved-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 14px;
+        }
+        .saved-card {
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 16px;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .saved-card.active {
+            border-color: #0284c7;
+            background: #f0f9ff;
+        }
+        .custom-marker {
+            background: #0284c7;
+            color: white;
+            border: 3px solid white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 13px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+        .custom-marker.start { background: #16a34a; }
+        .custom-marker.end { background: #dc2626; }
+    </style>
+</head>
+<body th:classappend="${role == 'INSTRUCTOR' ? 'theme-instructor' : 'theme-trainee'}">
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>🗺️ Bucharest Driving Route Generator</h1>
+            <p>Generate realistic Bucharest practice & DRPCIV exam routes with GPS checkpoints, maneuver focuses, and examiner tips.</p>
+        </div>
+        <span class="city-pill">📍 Demo City: Bucharest, RO</span>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-group">
+            <a th:href="${basePath + '/dashboard'}" class="btn btn-outline">← Dashboard</a>
+            <a th:if="${role == 'TRAINEE'}" href="/trainee/book" class="btn btn-primary">🗓️ Book a Lesson</a>
+            <a th:if="${role == 'TRAINEE'}" href="/trainee/ai-hub" class="btn btn-outline">🤖 AI Study Hub</a>
+            <a th:if="${role == 'INSTRUCTOR'}" href="/instructor/availability" class="btn btn-primary">🕒 Availability</a>
+            <a th:if="${role == 'INSTRUCTOR'}" href="/instructor/schedule" class="btn btn-outline">📅 My Schedule</a>
+        </div>
+        <a href="/logout" class="btn btn-danger">🚪 Logout</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <div class="main-layout">
+        <!-- Left Panel: Route Generator Form -->
+        <div class="card">
+            <h2>⚙️ Generate New Bucharest Route</h2>
+            <form th:action="@{${basePath + '/routes/generate'}}" method="post">
+                <div class="form-group">
+                    <label for="startZone">Starting Zone (Bucharest)</label>
+                    <select id="startZone" name="startZone" required>
+                        <option th:each="z : ${zones}" th:value="${z}" th:text="${z}"
+                                th:selected="${activeRoute != null and activeRoute.startZone == z}">Zone</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="difficulty">Difficulty Level</label>
+                    <select id="difficulty" name="difficulty" required>
+                        <option value="Beginner">🟢 Beginner (Calm streets & priority)</option>
+                        <option value="Intermediate" selected>🟡 Intermediate (Boulevards & parking)</option>
+                        <option value="Exam Simulation">🔴 Exam Simulation (Full DRPCIV intensity)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="durationMinutes">Lesson Duration</label>
+                    <select id="durationMinutes" name="durationMinutes">
+                        <option value="30">30 min (Quick loop • 4 checkpoints)</option>
+                        <option value="60" selected>60 min (Standard lesson • 5 checkpoints)</option>
+                        <option value="90">90 min (Extended DRPCIV drill • 7 checkpoints)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Focus Skills (Optional)</label>
+                    <div class="skills-box">
+                        <label class="skill-chip" th:each="skill : ${skills}">
+                            <input type="checkbox" name="focusSkills" th:value="${skill}"/>
+                            <span th:text="${skill}">Roundabouts</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group" th:if="${role == 'INSTRUCTOR'}">
+                    <label class="skill-chip" style="width: 100%; border-radius: 8px; padding: 10px;">
+                        <input type="checkbox" name="recommended" value="true" checked/>
+                        <span>⭐ Publish as Recommended School Route (visible to trainees)</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">
+                    🚀 Generate & Plot on Bucharest Map
+                </button>
+            </form>
+        </div>
+
+        <!-- Right Panel: Interactive Map + Active Route Checkpoints -->
+        <div class="card">
+            <div th:if="${activeRoute != null}">
+                <div class="route-summary-bar">
+                    <div>
+                        <h2 style="margin: 0; padding: 0; border: none;" th:text="${activeRoute.routeName}">Bucharest Route</h2>
+                        <div style="font-size: 13px; color: #64748b; margin-top: 4px;">
+                            📍 <span th:text="${activeRoute.startZone}">Pipera</span>
+                            &nbsp;•&nbsp; Skills: <strong th:text="${activeRoute.focusSkills}">Roundabouts</strong>
+                        </div>
+                    </div>
+                    <div class="meta-pills">
+                        <span class="pill"
+                              th:classappend="${activeRoute.difficulty == 'Beginner' ? 'pill-beginner' : (activeRoute.difficulty == 'Exam Simulation' ? 'pill-exam' : 'pill-intermediate')}"
+                              th:text="${activeRoute.difficulty}">Exam Simulation</span>
+                        <span class="pill pill-info" id="routeDistanceBadge"
+                              th:text="${activeRoute.distanceKm} + ' km'">12.4 km</span>
+                        <span class="pill pill-info" id="routeDurationBadge"
+                              th:text="${activeRoute.estimatedMinutes} + ' min'">60 min</span>
+                        <span class="pill pill-rec" th:if="${activeRoute.isRecommended}">⭐ School Recommended</span>
+                    </div>
+                </div>
+
+                <!-- Interactive Leaflet Map -->
+                <div id="routeMap"></div>
+                <div id="routingStatus" style="font-size: 12px; color: #64748b; margin-top: 6px; text-align: right;">
+                    Loading Bucharest street path...
+                </div>
+
+                <div class="tip-box" th:if="${activeRoute.tips != null}">
+                    <strong>🚦 Examiner & Safety Notes:</strong>
+                    <span th:text="${activeRoute.tips}">Tips here</span>
+                </div>
+
+                <h3 style="margin-top: 18px; font-size: 15px; color: #1e293b;">
+                    📌 Route Checkpoints (click any checkpoint to zoom on map):
+                </h3>
+                <div class="checkpoint-list">
+                    <div class="cp-item"
+                         th:each="cp, iter : ${activeRoute.checkpoints}"
+                         th:attr="data-index=${iter.index}"
+                         onclick="focusCheckpoint(this.getAttribute('data-index'))">
+                        <div class="cp-title" th:text="${(iter.index + 1) + '. ' + cp.name}">1. DRPCIV Pipera</div>
+                        <span class="cp-skill" th:text="${cp.skill}">Exam Start</span>
+                        <div class="cp-tip" th:text="${cp.tip}">Tip</div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${activeRoute == null}" style="text-align: center; padding: 60px; color: #64748b;">
+                <h3>No Route Selected</h3>
+                <p style="margin-top: 8px;">Use the generator on the left to build your first Bucharest route!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved & Recommended Bucharest Routes Library -->
+    <div class="card">
+        <h2>📚 Bucharest Routes Library (<span th:text="${routes.size()}">0</span>)</h2>
+        <div class="saved-grid" th:if="${not #lists.isEmpty(routes)}">
+            <div class="saved-card"
+                 th:each="r : ${routes}"
+                 th:classappend="${activeRoute != null and activeRoute.routeId.equals(r.routeId) ? 'active' : ''}">
+                <div>
+                    <div style="font-weight: 700; color: #0f172a; font-size: 15px; margin-bottom: 6px;" th:text="${r.routeName}">Route Name</div>
+                    <div class="meta-pills" style="margin-bottom: 8px;">
+                        <span class="pill"
+                              th:classappend="${r.difficulty == 'Beginner' ? 'pill-beginner' : (r.difficulty == 'Exam Simulation' ? 'pill-exam' : 'pill-intermediate')}"
+                              th:text="${r.difficulty}">Exam</span>
+                        <span class="pill pill-info" th:text="${r.distanceKm} + ' km • ' + ${r.estimatedMinutes} + ' min'">10 km</span>
+                        <span class="pill pill-rec" th:if="${r.isRecommended}">⭐ Recommended</span>
+                    </div>
+                    <div style="font-size: 12px; color: #64748b;">
+                        🎯 <span th:text="${r.focusSkills}">Skills</span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 6px;">
+                    <a th:href="@{${basePath + '/routes'}(selectedId=${r.routeId})}"
+                       class="btn btn-primary btn-sm" style="flex: 1; text-align: center;">
+                        🗺️ View on Map
+                    </a>
+                    <form th:if="${role == 'INSTRUCTOR' or (currentUserId != null and currentUserId.equals(r.createdByUserId))}"
+                          th:action="@{${basePath + '/routes/' + r.routeId + '/delete'}}" method="post">
+                        <button type="submit" class="btn btn-danger btn-sm"
+                                onclick="return confirm('Delete this saved route?');">🗑</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pass active route checkpoints safely to JS -->
+<script th:if="${activeRoute != null}" th:inline="javascript">
+    window.ACTIVE_CHECKPOINTS = /*[[${activeRoute.checkpoints}]]*/ [];
+    window.IS_EXAM_LOOP = /*[[${activeRoute.difficulty == 'Exam Simulation'}]]*/ false;
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+    let map = null;
+    let markers = [];
+
+    function focusCheckpoint(idx) {
+        const i = parseInt(idx, 10);
+        if (map && markers[i]) {
+            map.flyTo(markers[i].getLatLng(), 15, { duration: 0.7 });
+            markers[i].openPopup();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const mapEl = document.getElementById('routeMap');
+        if (!mapEl || !window.ACTIVE_CHECKPOINTS || window.ACTIVE_CHECKPOINTS.length === 0) {
+            return;
+        }
+
+        const cps = window.ACTIVE_CHECKPOINTS;
+        map = L.map('routeMap').setView([cps[0].lat, cps[0].lng], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        const latLngs = [];
+        cps.forEach((cp, index) => {
+            const pos = [cp.lat, cp.lng];
+            latLngs.push(pos);
+
+            const cls = index === 0 ? 'start' : (index === cps.length - 1 ? 'end' : '');
+            const icon = L.divIcon({
+                className: '',
+                html: `<div class="custom-marker ${cls}">${index + 1}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15],
+                popupAnchor: [0, -16]
+            });
+
+            const popupHtml = `
+                <div style="min-width: 200px;">
+                    <div style="font-weight: 700; font-size: 14px; color: #0f172a; margin-bottom: 4px;">
+                        ${index + 1}. ${cp.name}
+                    </div>
+                    <div style="display:inline-block; background:#e0f2fe; color:#0369a1; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; margin-bottom:6px;">
+                        ${cp.skill}
+                    </div>
+                    <div style="font-size: 12px; color: #334155; line-height: 1.4;">
+                        ${cp.tip}
+                    </div>
+                </div>`;
+
+            const m = L.marker(pos, { icon }).addTo(map).bindPopup(popupHtml);
+            markers.push(m);
+        });
+
+        // Try real street-level driving route via OSRM; fall back gracefully to direct polyline if offline
+        const routeWaypoints = window.IS_EXAM_LOOP && cps.length > 2 ? [...cps, cps[0]] : cps;
+        const coordString = routeWaypoints.map(p => `${p.lng},${p.lat}`).join(';');
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
+        const statusEl = document.getElementById('routingStatus');
+
+        fetch(osrmUrl)
+            .then(res => res.ok ? res.json() : Promise.reject('OSRM unavailable'))
+            .then(data => {
+                if (data.routes && data.routes.length > 0) {
+                    const routeCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+                    const poly = L.polyline(routeCoords, {
+                        color: '#2563eb',
+                        weight: 5,
+                        opacity: 0.85
+                    }).addTo(map);
+                    map.fitBounds(poly.getBounds(), { padding: [35, 35] });
+
+                    const km = (data.routes[0].distance / 1000).toFixed(1);
+                    if (statusEl) {
+                        statusEl.textContent = `Real Bucharest road path loaded via OpenStreetMap / OSRM (${km} km actual street distance)`;
+                    }
+                    const distBadge = document.getElementById('routeDistanceBadge');
+                    if (distBadge) distBadge.textContent = `${km} km`;
+                } else {
+                    throw new Error('No OSRM route');
+                }
+            })
+            .catch(() => {
+                const fallbackPath = window.IS_EXAM_LOOP && latLngs.length > 2 ? [...latLngs, latLngs[0]] : latLngs;
+                const poly = L.polyline(fallbackPath, {
+                    color: '#2563eb',
+                    weight: 4,
+                    dashArray: '8, 8',
+                    opacity: 0.85
+                }).addTo(map);
+                map.fitBounds(poly.getBounds(), { padding: [35, 35] });
+                if (statusEl) {
+                    statusEl.textContent = 'Showing Bucharest GPS waypoint path (offline fallback mode)';
+                }
+            });
+    });
+</script>
+</body>
+</html>

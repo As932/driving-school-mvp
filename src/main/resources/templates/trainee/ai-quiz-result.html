@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Results - AI Study Hub</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 960px; margin: 0 auto; }
+        .result-hero {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            margin-bottom: 20px;
+        }
+        .score-circle {
+            display: inline-block;
+            font-size: 46px;
+            font-weight: 800;
+            margin: 10px 0;
+        }
+        .score-pass { color: #16a34a; }
+        .score-fail { color: #dc2626; }
+        .ai-box {
+            background: #eef2ff;
+            border-left: 5px solid #6366f1;
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin: 20px auto;
+            text-align: left;
+            color: #312e81;
+            font-size: 15px;
+            line-height: 1.55;
+        }
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+        .btn {
+            padding: 11px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+        .btn-ai { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; }
+        .btn-outline { background: white; color: #11998e; border: 2px solid #11998e; }
+        .review-card {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 14px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid #16a34a;
+        }
+        .review-card.wrong { border-left-color: #dc2626; }
+        .explanation {
+            margin-top: 12px;
+            padding: 12px 14px;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="result-hero">
+        <div style="font-size: 14px; font-weight: 700; color: #64748b; text-transform: uppercase;"
+             th:text="${result.quizMode + ' • ' + result.topicFocus}">STANDARD • Mixed DRPCIV</div>
+
+        <div class="score-circle" th:classappend="${result.passed ? 'score-pass' : 'score-fail'}"
+             th:text="${result.correctCount} + ' / ' + ${result.totalQuestions} + ' (' + ${result.percentage} + '%)'">
+            8 / 10 (80%)
+        </div>
+
+        <h2 th:text="${result.passed ? '✅ Passed! Great DRPCIV Readiness' : '📚 Needs More Practice (Target: 80%+)'}"
+            style="color: #1e293b; margin-bottom: 8px;">Passed!</h2>
+
+        <div class="ai-box">
+            <strong>🤖 AI Study Recommendation:</strong><br/>
+            <span th:text="${result.aiRecommendation}">Recommendation text</span>
+        </div>
+
+        <div class="actions">
+            <a href="/trainee/ai-hub" class="btn btn-outline">← Back to AI Study Hub</a>
+            <a th:if="${subscription.proActive}" href="/trainee/ai-hub/quiz?mode=PERSONALIZED" class="btn btn-ai">
+                🧠 Take Personalized Adaptive Quiz
+            </a>
+            <a href="/trainee/ai-hub/quiz?mode=STANDARD" class="btn btn-primary">
+                🔄 New Standard Quiz
+            </a>
+        </div>
+    </div>
+
+    <!-- Detailed Review -->
+    <div class="review-card"
+         th:each="item, iter : ${result.reviews}"
+         th:classappend="${!item.correct ? 'wrong' : ''}">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+            <strong style="color: #475569; font-size: 13px;"
+                    th:text="'Q' + ${iter.index + 1} + ' • ' + ${item.question.topic}">Q1 • Priority</strong>
+            <span style="font-weight: 700; font-size: 13px;"
+                  th:styleappend="${item.correct ? 'color: #16a34a;' : 'color: #dc2626;'}"
+                  th:text="${item.correct ? '✅ Correct' : '❌ Incorrect (added to AI focus)'}">✅ Correct</span>
+        </div>
+
+        <div style="font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 10px;"
+             th:text="${item.question.questionText}">Question</div>
+
+        <div style="font-size: 14px; margin-bottom: 4px;">
+            <strong>Your answer:</strong>
+            <span th:styleappend="${item.correct ? 'color: #16a34a; font-weight: 600;' : 'color: #dc2626; font-weight: 600;'}"
+                  th:text="${(item.selectedOption != null ? item.selectedOption + '. ' : '') + item.question.getOptionText(item.selectedOption)}">A. Answer</span>
+        </div>
+
+        <div style="font-size: 14px;" th:if="${!item.correct}">
+            <strong>Correct answer:</strong>
+            <span style="color: #16a34a; font-weight: 600;"
+                  th:text="${item.question.correctOption + '. ' + item.question.getOptionText(item.question.correctOption)}">B. Correct</span>
+        </div>
+
+        <div class="explanation">
+            💡 <strong>Explanation:</strong> <span th:text="${item.question.explanation}">Explanation</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

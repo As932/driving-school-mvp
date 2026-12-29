@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instructors & Reviews - Driving School</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1250px; margin: 0 auto; }
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .header h1 { color: #11998e; font-size: 28px; margin-bottom: 8px; }
+        .header p { color: #6c757d; }
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.25s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(17, 153, 142, 0.35); }
+        .btn-outline { background: white; color: #11998e; border: 2px solid #11998e; }
+        .btn-outline:hover { background: #11998e; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-sm { padding: 8px 14px; font-size: 13px; }
+        .alert {
+            padding: 14px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .alert-success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .alert-error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .filter-bar {
+            background: white;
+            padding: 18px 22px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .filter-form { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .filter-form label { font-size: 13px; font-weight: 600; color: #495057; }
+        .filter-form select {
+            padding: 8px 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+        .instructors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 20px;
+        }
+        .instructor-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+            border-top: 5px solid #11998e;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .instructor-card.top-rated {
+            border-top: 5px solid #f59e0b;
+        }
+        .instructor-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+        }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .instructor-header { display: flex; align-items: center; gap: 14px; }
+        .avatar {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .top-rated .avatar {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+        }
+        .instructor-name { font-size: 20px; font-weight: 700; color: #1e293b; }
+        .badges-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .badge-top { background: #fef3c7; color: #92400e; }
+        .badge-current { background: #d1fae5; color: #065f46; }
+        .badge-slots { background: #e0f2fe; color: #075985; }
+        .rating-box {
+            text-align: right;
+            flex-shrink: 0;
+        }
+        .rating-score {
+            font-size: 24px;
+            font-weight: 800;
+            color: #f59e0b;
+            line-height: 1;
+        }
+        .rating-count {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+        .info-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 14px;
+            background: #f8fafc;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #475569;
+        }
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .card-actions > * { flex: 1; text-align: center; }
+        .no-data {
+            background: white;
+            border-radius: 12px;
+            text-align: center;
+            padding: 50px;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>⭐ Instructors & Verified Reviews</h1>
+        <p>Compare instructors transparently based on trainee reviews, experience, car transmission, and open slots — and submit a change request to Administration if you'd like to switch.</p>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-group">
+            <a href="/trainee/dashboard" class="btn btn-outline">← Dashboard</a>
+            <a href="/trainee/book" class="btn btn-primary">🗓️ Book a Lesson</a>
+            <a href="/trainee/sessions" class="btn btn-outline">📅 My Sessions</a>
+        </div>
+        <a href="/logout" class="btn btn-danger">🚪 Logout</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <div th:if="${pendingRequest != null}"
+         style="background: #fff3cd; color: #856404; border-left: 4px solid #f59e0b; padding: 14px 20px; border-radius: 10px; margin-bottom: 20px; font-weight: 500;">
+        ⏳ <strong>Instructor Change Request Pending:</strong>
+        You requested to switch from <strong th:text="${pendingRequest.currentInstructorName}">Current</strong>
+        to <strong th:text="${pendingRequest.requestedInstructorName}">Requested</strong>.
+        Only an administrator can approve and apply this change.
+    </div>
+
+    <!-- Filter & Sort Bar -->
+    <div class="filter-bar">
+        <div style="font-weight: 600; color: #334155;">
+            Showing <span th:text="${instructors.size()}">0</span> instructors
+            <span style="font-weight: 400; color: #64748b; font-size: 13px;">
+                (Top-rated instructors with 4.5★+ receive featured placement)
+            </span>
+        </div>
+        <form action="/trainee/instructors" method="get" class="filter-form">
+            <label for="transmission">Transmission:</label>
+            <select id="transmission" name="transmission" onchange="this.form.submit()">
+                <option value="ALL" th:selected="${selectedTransmission == 'ALL'}">All Cars</option>
+                <option value="Manual" th:selected="${selectedTransmission == 'Manual'}">Manual</option>
+                <option value="Automatic" th:selected="${selectedTransmission == 'Automatic'}">Automatic</option>
+            </select>
+
+            <label for="sort">Sort by:</label>
+            <select id="sort" name="sort" onchange="this.form.submit()">
+                <option value="rating" th:selected="${selectedSort == 'rating'}">⭐ Highest Rated</option>
+                <option value="reviews" th:selected="${selectedSort == 'reviews'}">💬 Most Reviewed</option>
+                <option value="availability" th:selected="${selectedSort == 'availability'}">🗓️ Most Open Slots</option>
+                <option value="experience" th:selected="${selectedSort == 'experience'}">🎓 Most Experienced</option>
+            </select>
+        </form>
+    </div>
+
+    <!-- Instructors Grid -->
+    <div class="instructors-grid" th:if="${not #lists.isEmpty(instructors)}">
+        <div class="instructor-card"
+             th:each="inst : ${instructors}"
+             th:classappend="${inst.topRated ? 'top-rated' : ''}">
+            <div>
+                <div class="card-top">
+                    <div class="instructor-header">
+                        <div class="avatar" th:text="${inst.firstName.substring(0,1).toUpperCase()}">M</div>
+                        <div>
+                            <div class="instructor-name" th:text="${inst.fullName}">Marian Popescu</div>
+                            <div class="badges-row">
+                                <span class="badge badge-top" th:if="${inst.topRated}">🏆 Top Rated</span>
+                                <span class="badge badge-current"
+                                      th:if="${trainee.assignedInstructorId != null and trainee.assignedInstructorId.equals(inst.instructorId)}">
+                                    ✓ Your Instructor
+                                </span>
+                                <span class="badge badge-slots"
+                                      th:text="${inst.openSlotsCount} + ' open slot(s)'">4 open slots</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rating-box">
+                        <div class="rating-score">
+                            ★ <span th:text="${inst.reviewCount > 0 ? #numbers.formatDecimal(inst.averageRating, 1, 1) : 'New'}">4.9</span>
+                        </div>
+                        <div class="rating-count" th:text="${inst.reviewCount} + ' review(s)'">2 reviews</div>
+                    </div>
+                </div>
+
+                <div class="info-list" style="margin-top: 16px;">
+                    <div>🚗 <strong>Car:</strong> <span th:text="${inst.carInfo}">Volkswagen Golf (Manual)</span></div>
+                    <div>🎓 <strong>Experience:</strong> <span th:text="${inst.yearsOfExperience} + ' years'">10 years</span></div>
+                    <div>📞 <strong>Phone:</strong> <span th:text="${inst.phone}">0765865248</span></div>
+                </div>
+            </div>
+
+            <div class="card-actions">
+                <a th:href="@{/trainee/instructors/{id}(id=${inst.instructorId})}" class="btn btn-outline btn-sm">
+                    💬 Profile & Reviews
+                </a>
+                <form th:if="${(trainee.assignedInstructorId == null or !trainee.assignedInstructorId.equals(inst.instructorId)) and pendingRequest == null}"
+                      th:action="@{/trainee/instructors/{id}/request-change(id=${inst.instructorId})}"
+                      method="post" style="flex: 1;">
+                    <input type="hidden" name="redirectTo" value="/trainee/instructors"/>
+                    <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;"
+                            onclick="return confirm('Send a request to the school Admin to switch to this instructor?');">
+                        📩 Request Change
+                    </button>
+                </form>
+                <span th:if="${pendingRequest != null and pendingRequest.requestedInstructorId.equals(inst.instructorId)}"
+                      class="btn btn-sm" style="background: #fef3c7; color: #92400e; cursor: default;">
+                    ⏳ Requested
+                </span>
+                <a th:if="${trainee.assignedInstructorId != null and trainee.assignedInstructorId.equals(inst.instructorId)}"
+                   href="/trainee/book"
+                   class="btn btn-primary btn-sm">
+                    🗓️ Book Lesson
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="no-data" th:if="${#lists.isEmpty(instructors)}">
+        <h3>No Instructors Match This Filter</h3>
+        <p style="margin-top: 8px;">Try switching the transmission filter back to "All Cars".</p>
+    </div>
+</div>
+</body>
+</html>

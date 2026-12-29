@@ -51,6 +51,11 @@ public class Session {
         return "Scheduled".equals(status);
     }
 
+    // Check if session is cancelled
+    public boolean isCancelled() {
+        return "Cancelled".equals(status);
+    }
+
     // Get session duration in hours
     public Double getDurationHours() {
         if (startDateTime != null && endDateTime != null) {

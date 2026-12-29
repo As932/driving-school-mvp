@@ -3,6 +3,7 @@ package com.drivingschool.controller;
 import com.drivingschool.model.Exam;
 import com.drivingschool.model.Trainee;
 import com.drivingschool.repository.TraineeRepository;
+import com.drivingschool.service.DrpcivExamSyncService;
 import com.drivingschool.service.ExamService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,10 +21,14 @@ import java.util.List;
 public class ExamController {
     private final ExamService examService;
     private final TraineeRepository traineeRepository;
+    private final DrpcivExamSyncService drpcivSyncService;
 
-    public ExamController(ExamService examService, TraineeRepository traineeRepository) {
+    public ExamController(ExamService examService,
+                          TraineeRepository traineeRepository,
+                          DrpcivExamSyncService drpcivSyncService) {
         this.examService = examService;
         this.traineeRepository = traineeRepository;
+        this.drpcivSyncService = drpcivSyncService;
     }
 
     /**
@@ -52,10 +57,25 @@ public class ExamController {
 
         model.addAttribute("exams", exams);
         model.addAttribute("stats", stats);
+        model.addAttribute("syncedCount", drpcivSyncService.getSyncedExamsCount());
+        model.addAttribute("gatewayName", drpcivSyncService.getGatewayName());
         model.addAttribute("currentType", type);
         model.addAttribute("currentStatus", status);
 
         return "admin/exam-list";
+    }
+
+    /**
+     * Synchronize all exams and Bucharest exam slots with DRPCIV Gateway
+     * URL: POST /admin/exams/sync-drpciv
+     */
+    @PostMapping("/sync-drpciv")
+    public String syncAllWithDrpciv(RedirectAttributes redirectAttributes) {
+        DrpcivExamSyncService.SyncSummary summary = drpcivSyncService.syncAllWithDrpciv();
+        redirectAttributes.addFlashAttribute("successMessage",
+                "DRPCIV Sync complete: " + summary.getExamsSynced() + " exam(s) synced and "
+                        + summary.getSlotsRefreshed() + " Bucharest DRPCIV slots refreshed.");
+        return "redirect:/admin/exams";
     }
 
     /**

@@ -5,38 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Payments - Driving School</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
             min-height: 100vh;
             padding: 20px;
         }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
+        .container { max-width: 1200px; margin: 0 auto; }
         .header {
             background: white;
-            padding: 30px;
+            padding: 28px 30px;
             border-radius: 15px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         }
-
-        .header h1 {
-            color: #11998e;
-            font-size: 28px;
-            margin-bottom: 5px;
-        }
-
+        .header h1 { color: #11998e; font-size: 28px; margin-bottom: 5px; }
         .nav-bar {
             display: flex;
             justify-content: space-between;
@@ -44,10 +28,11 @@
             background: white;
             padding: 15px 20px;
             border-radius: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            flex-wrap: wrap;
+            gap: 10px;
         }
-
         .btn {
             padding: 10px 20px;
             border: none;
@@ -57,132 +42,111 @@
             font-weight: 600;
             text-decoration: none;
             display: inline-block;
-            transition: all 0.3s;
+            transition: all 0.25s;
         }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-            color: white;
+        .btn-primary { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+        .btn-pay { background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color: white; }
+        .btn-outline { background: white; color: #11998e; border: 2px solid #11998e; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .alert {
+            padding: 14px 20px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-weight: 500;
         }
-
-        .btn-danger {
-            background: #dc3545;
-            color: white;
-        }
-
+        .alert-success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .alert-error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
         .summary-cards {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
+            gap: 18px;
             margin-bottom: 20px;
         }
-
         .summary-card {
             background: white;
-            padding: 25px;
+            padding: 24px;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         }
-
-        .summary-card h3 {
-            font-size: 14px;
-            color: #6c757d;
-            margin-bottom: 10px;
-        }
-
-        .summary-card .amount {
-            font-size: 32px;
-            font-weight: bold;
-            color: #11998e;
-        }
-
-        .summary-card.balance {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            color: white;
-        }
-
-        .summary-card.balance h3 {
-            color: white;
-            opacity: 0.9;
-        }
-
-        .summary-card.balance .amount {
-            color: white;
-        }
-
+        .summary-card h3 { font-size: 14px; color: #6c757d; margin-bottom: 8px; }
+        .summary-card .amount { font-size: 30px; font-weight: bold; color: #11998e; }
+        .summary-card.balance { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .summary-card.balance h3, .summary-card.balance .amount { color: white; }
         .card {
             background: white;
             border-radius: 12px;
             padding: 25px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
             margin-bottom: 20px;
+            overflow-x: auto;
         }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
+        .card h2 {
+            color: #1e293b;
+            font-size: 20px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f1f5f9;
         }
-
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #dee2e6;
+        .pay-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            align-items: end;
         }
-
-        th {
-            background: #f8f9fa;
+        .form-group label {
+            display: block;
+            font-size: 13px;
             font-weight: 600;
-            color: #495057;
+            color: #475569;
+            margin-bottom: 5px;
         }
-
-        .badge {
-            padding: 4px 10px;
-            border-radius: 4px;
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .quick-amounts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .chip {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            border-radius: 16px;
+            padding: 5px 12px;
             font-size: 12px;
             font-weight: 600;
+            cursor: pointer;
         }
-
-        .badge-cash {
-            background: #28a745;
-            color: white;
-        }
-
-        .badge-card {
-            background: #007bff;
-            color: white;
-        }
-
-        .badge-bank {
-            background: #6c757d;
-            color: white;
-        }
-
-        .no-data {
-            text-align: center;
-            padding: 60px;
-            color: #6c757d;
-        }
-
-        .amount-cell {
-            font-weight: 600;
-            color: #28a745;
-            font-size: 16px;
-        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dee2e6; }
+        th { background: #f8f9fa; font-weight: 600; color: #495057; }
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .badge-cash { background: #28a745; color: white; }
+        .badge-card { background: #007bff; color: white; }
+        .amount-cell { font-weight: 600; color: #28a745; font-size: 16px; }
+        .no-data { text-align: center; padding: 50px; color: #6c757d; }
     </style>
 </head>
 <body>
 <div class="container">
     <div class="header">
-        <h1>💰 My Payments</h1>
-        <p>Payment history for <strong th:text="${trainee.firstName + ' ' + trainee.lastName}">Trainee</strong></p>
+        <h1>💰 My Payments & Online Checkout</h1>
+        <p>Manage tuition installments and pay securely online for <strong th:text="${trainee.firstName + ' ' + trainee.lastName}">Trainee</strong></p>
     </div>
 
     <div class="nav-bar">
-        <div>
-            <a href="/trainee/dashboard" class="btn btn-primary">← Back to Dashboard</a>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="/trainee/dashboard" class="btn btn-outline">← Dashboard</a>
+            <a href="/trainee/ai-hub" class="btn btn-outline">🤖 AI Study Hub</a>
+            <a href="/trainee/exams" class="btn btn-outline">🏛️ DRPCIV Exams</a>
         </div>
         <a href="/logout" class="btn btn-danger">🚪 Logout</a>
     </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
 
     <!-- Summary Cards -->
     <div class="summary-cards">
@@ -191,8 +155,8 @@
             <div class="amount" th:text="${#numbers.formatDecimal(totalPaid, 0, 2)} + ' RON'">0 RON</div>
         </div>
         <div class="summary-card">
-            <h3>Total Cost</h3>
-            <div class="amount" th:text="${#numbers.formatDecimal(totalCost, 0, 2)} + ' RON'">5000 RON</div>
+            <h3>Course Package Cost</h3>
+            <div class="amount" th:text="${#numbers.formatDecimal(totalCost, 0, 2)} + ' RON'">4000 RON</div>
         </div>
         <div class="summary-card balance" th:if="${balance > 0}">
             <h3>Remaining Balance</h3>
@@ -204,15 +168,55 @@
         </div>
     </div>
 
+    <!-- Simulated Online Payment Gateway (Servicii plata) -->
+    <div class="card" th:if="${balance > 0}">
+        <h2>💳 Pay Online (Simulated Card Checkout)</h2>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">
+            Demo payment gateway — no real card is charged. Instant receipt is recorded and reflected in school revenue & platform commission.
+        </p>
+
+        <div class="quick-amounts">
+            <button type="button" class="chip" onclick="setAmount(200)">200 RON</button>
+            <button type="button" class="chip" onclick="setAmount(500)">500 RON</button>
+            <button type="button" class="chip" th:attr="data-bal=${balance}" onclick="setAmount(this.getAttribute('data-bal'))">
+                Pay Full Balance (<span th:text="${#numbers.formatDecimal(balance, 0, 2)}">800</span> RON)
+            </button>
+        </div>
+
+        <form th:action="@{/trainee/payments/pay}" method="post" class="pay-grid">
+            <div class="form-group">
+                <label for="amount">Amount (RON)</label>
+                <input type="number" step="0.01" min="10" max="10000" id="amount" name="amount"
+                       th:value="${balance}" required/>
+            </div>
+            <div class="form-group">
+                <label for="cardHolder">Cardholder Name</label>
+                <input type="text" id="cardHolder" name="cardHolder"
+                       th:value="${trainee.firstName + ' ' + trainee.lastName}" required/>
+            </div>
+            <div class="form-group">
+                <label for="cardLast4">Demo Card Last 4 Digits</label>
+                <input type="text" id="cardLast4" name="cardLast4" value="4242" maxlength="4" pattern="[0-9]{4}" required/>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-pay" style="width: 100%; padding: 11px;"
+                        onclick="return confirm('Confirm simulated online card payment?');">
+                    🔒 Pay Now
+                </button>
+            </div>
+        </form>
+    </div>
+
     <!-- Payment History -->
     <div class="card">
-        <h2 style="margin-bottom: 20px; color: #495057;">Payment History</h2>
+        <h2>🧾 Payment History</h2>
         <table th:if="${not #lists.isEmpty(payments)}">
             <thead>
             <tr>
                 <th>Date</th>
                 <th>Amount</th>
                 <th>Method</th>
+                <th>Details / Receipt</th>
             </tr>
             </thead>
             <tbody>
@@ -220,10 +224,11 @@
                 <td th:text="${#temporals.format(payment.paymentDate, 'dd-MM-yyyy')}">01-01-2026</td>
                 <td class="amount-cell" th:text="${#numbers.formatDecimal(payment.amount, 0, 2)} + ' RON'">500 RON</td>
                 <td>
-                            <span class="badge"
-                                  th:classappend="${payment.paymentMethod == 'Cash' ? 'badge-cash' : (payment.paymentMethod == 'Card' ? 'badge-card' : 'badge-bank')}"
-                                  th:text="${payment.paymentMethod}">Cash</span>
+                    <span class="badge"
+                          th:classappend="${payment.paymentMethod == 'Cash' ? 'badge-cash' : 'badge-card'}"
+                          th:text="${payment.paymentMethod}">Card</span>
                 </td>
+                <td th:text="${payment.details != null && !payment.details.isEmpty() ? payment.details : '-'}">-</td>
             </tr>
             </tbody>
         </table>
@@ -234,5 +239,10 @@
         </div>
     </div>
 </div>
+<script>
+    function setAmount(val) {
+        document.getElementById('amount').value = Number(val).toFixed(2);
+    }
+</script>
 </body>
 </html>

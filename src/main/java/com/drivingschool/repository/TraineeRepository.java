@@ -201,4 +201,10 @@ public class TraineeRepository {
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class, ssn);
         return count != null && count > 0;
     }
+
+    // Update trainee's assigned instructor (self-service instructor selection)
+    public void updateAssignedInstructor(Integer traineeId, Integer instructorId) {
+        String sql = "UPDATE Trainee SET AssignedInstructorID = ? WHERE TraineeID = ?";
+        jdbcTemplate.update(sql, instructorId, traineeId);
+    }
 }

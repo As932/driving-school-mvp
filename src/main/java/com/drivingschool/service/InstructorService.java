@@ -28,9 +28,9 @@ public class InstructorService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // Get all instructors
+    // Get all instructors (with rating summary & car info)
     public List<Instructor> getAllInstructors() {
-        return instructorRepository.findAll();
+        return instructorRepository.findAllWithRatingsAndCar();
     }
 
     // Get instructor by id

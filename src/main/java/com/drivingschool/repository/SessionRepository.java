@@ -122,7 +122,7 @@ public class SessionRepository {
                 FROM Session s
                 LEFT JOIN Trainee t ON s.TraineeID = t.TraineeID
                 WHERE s.InstructorID = ?
-                ORDER BY s.StartDateTime DESC
+                ORDER BY s.StartDateTime DESC, s.SessionID DESC
                 """;
 
         return jdbcTemplate.query(sql, sessionRowMapper, instructorId);
@@ -139,7 +139,7 @@ public class SessionRepository {
                 LEFT JOIN Instructor i ON s.InstructorID = i.InstructorID
                 LEFT JOIN Trainee_Session ts ON s.SessionID = ts.SessionID
                 WHERE s.TraineeID = ? OR ts.TraineeID = ?
-                ORDER BY s.StartDateTime DESC
+                ORDER BY s.StartDateTime DESC, s.SessionID DESC
                 """;
 
         return jdbcTemplate.query(sql, sessionRowMapper, traineeId, traineeId);
@@ -305,5 +305,67 @@ public class SessionRepository {
                 """;
 
         return jdbcTemplate.queryForObject(sql, Double.class, traineeId);
+    }
+
+    // Check if instructor already has a non-cancelled session overlapping the interval
+    public boolean hasOverlappingSessionForInstructor(Integer instructorId, java.time.LocalDateTime start, java.time.LocalDateTime end) {
+        String sql = """
+                SELECT COUNT(*) FROM Session
+                WHERE InstructorID = ?
+                  AND Status != 'Cancelled'
+                  AND StartDateTime < ?
+                  AND EndDateTime > ?
+                """;
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class,
+                instructorId, Timestamp.valueOf(end), Timestamp.valueOf(start));
+        return count != null && count > 0;
+    }
+
+    // Check if trainee already has a non-cancelled session overlapping the interval
+    public boolean hasOverlappingSessionForTrainee(Integer traineeId, java.time.LocalDateTime start, java.time.LocalDateTime end) {
+        String sql = """
+                SELECT COUNT(*) FROM Session s
+                LEFT JOIN Trainee_Session ts ON s.SessionID = ts.SessionID
+                WHERE (s.TraineeID = ? OR ts.TraineeID = ?)
+                  AND s.Status != 'Cancelled'
+                  AND s.StartDateTime < ?
+                  AND s.EndDateTime > ?
+                """;
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class,
+                traineeId, traineeId, Timestamp.valueOf(end), Timestamp.valueOf(start));
+        return count != null && count > 0;
+    }
+
+    // Check if a trainee has had at least one session with an instructor
+    public boolean hasTraineeHadSessionWithInstructor(Integer traineeId, Integer instructorId) {
+        String sql = """
+                SELECT COUNT(*) FROM Session s
+                LEFT JOIN Trainee_Session ts ON s.SessionID = ts.SessionID
+                WHERE (s.TraineeID = ? OR ts.TraineeID = ?)
+                  AND s.InstructorID = ?
+                """;
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, traineeId, traineeId, instructorId);
+        return count != null && count > 0;
+    }
+
+    // Find a previously cancelled practical session for the same trainee, instructor, and exact slot
+    public Session findCancelledPracticalSession(Integer traineeId, Integer instructorId,
+                                                 java.time.LocalDateTime start, java.time.LocalDateTime end) {
+        String sql = """
+                SELECT s.SessionID, s.SessionType, s.StartDateTime, s.EndDateTime,
+                       s.Status, s.InstructorFeedback, s.InstructorID, s.TraineeID
+                FROM Session s
+                WHERE s.TraineeID = ?
+                  AND s.InstructorID = ?
+                  AND s.SessionType = 'Practical'
+                  AND s.Status = 'Cancelled'
+                  AND s.StartDateTime = ?
+                  AND s.EndDateTime = ?
+                ORDER BY s.SessionID DESC
+                LIMIT 1
+                """;
+        List<Session> list = jdbcTemplate.query(sql, sessionRowMapper,
+                traineeId, instructorId, Timestamp.valueOf(start), Timestamp.valueOf(end));
+        return list.isEmpty() ? null : list.getFirst();
     }
 }

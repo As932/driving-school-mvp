@@ -1,6 +1,6 @@
 SET MODE MySQL;
 
-CREATE TABLE AppUser (
+CREATE TABLE IF NOT EXISTS AppUser (
     UserID INTEGER PRIMARY KEY AUTO_INCREMENT,
     Username VARCHAR(50) UNIQUE NOT NULL,
     Password VARCHAR(255) NOT NULL,
@@ -10,7 +10,7 @@ CREATE TABLE AppUser (
     CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE Administrator (
+CREATE TABLE IF NOT EXISTS Administrator (
     AdminID INTEGER PRIMARY KEY AUTO_INCREMENT,
     UserID INTEGER UNIQUE NOT NULL,
     FirstName VARCHAR(50) NOT NULL,
@@ -19,7 +19,7 @@ CREATE TABLE Administrator (
     FOREIGN KEY (UserID) REFERENCES AppUser(UserID) ON DELETE CASCADE
 );
 
-CREATE TABLE Instructor (
+CREATE TABLE IF NOT EXISTS Instructor (
     InstructorID INTEGER PRIMARY KEY AUTO_INCREMENT,
     UserID INTEGER UNIQUE NOT NULL,
     FirstName VARCHAR(50) NOT NULL,
@@ -29,12 +29,12 @@ CREATE TABLE Instructor (
     FOREIGN KEY (UserID) REFERENCES AppUser(UserID) ON DELETE CASCADE
 );
 
-CREATE TABLE Trainee (
+CREATE TABLE IF NOT EXISTS Trainee (
     TraineeID INTEGER PRIMARY KEY AUTO_INCREMENT,
     UserID INTEGER UNIQUE NOT NULL,
     FirstName VARCHAR(50) NOT NULL,
     LastName VARCHAR(50) NOT NULL,
-    SSN CHAR(13) UNIQUE NOT NULL, -- Social Security Number (CNP in Romania)
+    SSN CHAR(13) UNIQUE NOT NULL,
     Address VARCHAR(100),
     Phone VARCHAR(20) NOT NULL CHECK(LENGTH(Phone) = 10 AND Phone REGEXP '^[0-9]+$'),
     EnrollmentDate DATE,
@@ -47,7 +47,7 @@ CREATE TABLE Trainee (
     FOREIGN KEY (AssignedInstructorID) REFERENCES Instructor(InstructorID)
 );
 
-CREATE TABLE Car (
+CREATE TABLE IF NOT EXISTS Car (
     CarID INTEGER PRIMARY KEY AUTO_INCREMENT,
     LicensePlate VARCHAR(10) UNIQUE NOT NULL CHECK(
         LicensePlate REGEXP '^[A-Z]-[0-9]{2}-[A-Z]{3}$' OR
@@ -58,11 +58,11 @@ CREATE TABLE Car (
     Brand VARCHAR(20),
     Model VARCHAR(20),
     TransmissionType VARCHAR(20) CHECK(TransmissionType IN ('Manual', 'Automatic')),
-    AssignedInstructorID INTEGER UNIQUE NOT NULL, -- 1-to-1 relationship
+    AssignedInstructorID INTEGER UNIQUE NOT NULL,
     FOREIGN KEY (AssignedInstructorID) REFERENCES Instructor(InstructorID)
 );
 
-CREATE TABLE Payment (
+CREATE TABLE IF NOT EXISTS Payment (
     PaymentID INTEGER PRIMARY KEY AUTO_INCREMENT,
     Amount DECIMAL(10,2) NOT NULL,
     PaymentDate DATE,
@@ -72,30 +72,41 @@ CREATE TABLE Payment (
     FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID)
 );
 
-CREATE TABLE Exam (
+CREATE TABLE IF NOT EXISTS Exam (
     ExamID INTEGER PRIMARY KEY AUTO_INCREMENT,
     ExamType VARCHAR(20) NOT NULL CHECK(ExamType IN ('Practical', 'Theoretical')),
     ScheduledDate DATE NOT NULL,
-    Status VARCHAR(20) CHECK(Status IN ('Scheduled', 'Completed')),
+    Status VARCHAR(20) CHECK(Status IN ('Scheduled', 'Completed', 'Passed', 'Failed', 'Cancelled')),
     TraineeID INTEGER NOT NULL,
+    DrpcivConfirmationCode VARCHAR(40),
+    ExamCenter VARCHAR(120),
+    SlotTime VARCHAR(20),
+    DrpcivSyncStatus VARCHAR(25) DEFAULT 'LOCAL_ONLY',
+    LastSyncedAt TIMESTAMP,
     FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID)
 );
 
-CREATE TABLE Session (
+-- Ensure existing Exam databases receive DRPCIV sync columns safely
+ALTER TABLE Exam ADD COLUMN IF NOT EXISTS DrpcivConfirmationCode VARCHAR(40);
+ALTER TABLE Exam ADD COLUMN IF NOT EXISTS ExamCenter VARCHAR(120);
+ALTER TABLE Exam ADD COLUMN IF NOT EXISTS SlotTime VARCHAR(20);
+ALTER TABLE Exam ADD COLUMN IF NOT EXISTS DrpcivSyncStatus VARCHAR(25) DEFAULT 'LOCAL_ONLY';
+ALTER TABLE Exam ADD COLUMN IF NOT EXISTS LastSyncedAt TIMESTAMP;
+
+CREATE TABLE IF NOT EXISTS Session (
     SessionID INTEGER PRIMARY KEY AUTO_INCREMENT,
     SessionType VARCHAR(20) NOT NULL CHECK(SessionType IN ('Practical', 'Theoretical')),
     StartDateTime TIMESTAMP NOT NULL,
     EndDateTime TIMESTAMP NOT NULL,
-    Status VARCHAR(20) CHECK(Status IN ('Scheduled', 'Completed')),
+    Status VARCHAR(20) CHECK(Status IN ('Scheduled', 'Completed', 'Cancelled')),
     InstructorFeedback VARCHAR(255),
     InstructorID INTEGER NOT NULL,
-    TraineeID INTEGER, -- NULL for theoretical group sessions
+    TraineeID INTEGER,
     FOREIGN KEY (InstructorID) REFERENCES Instructor(InstructorID),
     FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID)
 );
 
--- TRAINEE_SESSION (Many-to-Many Junction Table)
-CREATE TABLE Trainee_Session (
+CREATE TABLE IF NOT EXISTS Trainee_Session (
     TraineeID INTEGER NOT NULL,
     SessionID INTEGER NOT NULL,
     PRIMARY KEY (TraineeID, SessionID),
@@ -103,108 +114,174 @@ CREATE TABLE Trainee_Session (
     FOREIGN KEY (SessionID) REFERENCES Session(SessionID) ON DELETE CASCADE
 );
 
--- Password: "password123" (in production, these would be hashed with BCrypt)
-INSERT INTO AppUser (Username, Password, Email, Role, IsActive) VALUES
-    -- Administrators
-    ('admin', 'password123', 'admin@drivingschool.com', 'ADMIN', TRUE),
-    ('admin2', 'password123', 'admin2@drivingschool.com', 'ADMIN', TRUE),
-    -- Instructors
-    ('popescu.marian', 'password123', 'marian.popescu@drivingschool.com', 'INSTRUCTOR', TRUE),
-    ('ionescu.alex', 'password123', 'alex.ionescu@drivingschool.com', 'INSTRUCTOR', TRUE),
-    ('stanciu.vasile', 'password123', 'vasile.stanciu@drivingschool.com', 'INSTRUCTOR', TRUE),
-    ('mihai.victor', 'password123', 'victor.mihai@drivingschool.com', 'INSTRUCTOR', TRUE),
-    ('dragan.ionel', 'password123', 'ionel.dragan@drivingschool.com', 'INSTRUCTOR', TRUE),
-    -- Trainees
-    ('stanciu.andreea', 'password123', 'andreea.stanciu@email.com', 'TRAINEE', TRUE),
-    ('mosu.alexia', 'password123', 'alexia.mosu@email.com', 'TRAINEE', TRUE),
-    ('predescu.ionut', 'password123', 'ionut.predescu@email.com', 'TRAINEE', TRUE),
-    ('ionescu.maria', 'password123', 'maria.ionescu@email.com', 'TRAINEE', TRUE),
-    ('popa.andrei', 'password123', 'andrei.popa@email.com', 'TRAINEE', TRUE),
-    ('georgescu.elena', 'password123', 'elena.georgescu@email.com', 'TRAINEE', TRUE),
-    ('dumitrescu.vlad', 'password123', 'vlad.dumitrescu@email.com', 'TRAINEE', TRUE),
-    ('stan.ioana', 'password123', 'ioana.stan@email.com', 'TRAINEE', TRUE);
+-- Self-Service Scheduling: Instructor Availability Slots
+CREATE TABLE IF NOT EXISTS InstructorAvailability (
+    SlotID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    InstructorID INTEGER NOT NULL,
+    StartDateTime TIMESTAMP NOT NULL,
+    EndDateTime TIMESTAMP NOT NULL,
+    IsBooked BOOLEAN DEFAULT FALSE,
+    SessionID INTEGER,
+    Notes VARCHAR(200),
+    FOREIGN KEY (InstructorID) REFERENCES Instructor(InstructorID) ON DELETE CASCADE,
+    FOREIGN KEY (SessionID) REFERENCES Session(SessionID) ON DELETE SET NULL
+);
 
-INSERT INTO Administrator (UserID, FirstName, LastName, Phone) VALUES
-    (1, 'Mihai', 'Popescu', '0721234567'),
-    (2, 'Ana', 'Ionescu', '0732345678');
+-- Transparent Instructor Selection: Trainee Reviews & Ratings
+CREATE TABLE IF NOT EXISTS InstructorReview (
+    ReviewID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    InstructorID INTEGER NOT NULL,
+    TraineeID INTEGER NOT NULL,
+    Rating INTEGER NOT NULL CHECK(Rating >= 1 AND Rating <= 5),
+    Comment VARCHAR(500),
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (InstructorID, TraineeID),
+    FOREIGN KEY (InstructorID) REFERENCES Instructor(InstructorID) ON DELETE CASCADE,
+    FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID) ON DELETE CASCADE
+);
 
-INSERT INTO Instructor (UserID, FirstName, LastName, Phone, HireDate) VALUES
-    (3, 'Marian', 'Popescu', '0765865248', '2015-01-03'),
-    (4, 'Alexandru', 'Ionescu', '0751256872', '2015-01-03'),
-    (5, 'Vasile', 'Stanciu', '0757090125', '2015-01-03'),
-    (6, 'Victor', 'Mihai', '0762458961', '2016-02-05'),
-    (7, 'Ionel', 'Dragan', '0728445669', '2017-01-23');
+-- AI Study Hub: DRPCIV-style Theory Question Bank
+CREATE TABLE IF NOT EXISTS TheoryQuestion (
+    QuestionID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    Topic VARCHAR(50) NOT NULL,
+    Difficulty VARCHAR(20) NOT NULL CHECK(Difficulty IN ('Easy', 'Medium', 'Hard')),
+    QuestionText VARCHAR(500) NOT NULL,
+    OptionA VARCHAR(255) NOT NULL,
+    OptionB VARCHAR(255) NOT NULL,
+    OptionC VARCHAR(255) NOT NULL,
+    CorrectOption CHAR(1) NOT NULL CHECK(CorrectOption IN ('A', 'B', 'C')),
+    Explanation VARCHAR(600) NOT NULL
+);
 
-INSERT INTO Trainee (UserID, FirstName, LastName, SSN, Address, Phone, EnrollmentDate, LicenseCategory, Status, AssignedInstructorID) VALUES
-    (8, 'Andreea', 'Stanciu', '6040521430057', 'Strada 1907, 122', '0762387062', '2025-08-20', 'B', 'Active', 3),
-    (9, 'Alexia', 'Mosu', '6041025485596', 'Strada Dunarii, 115', '0768123554', '2025-10-12', 'B', 'Active', 5),
-    (10, 'Ionut', 'Predescu', '5000630786459', 'Mihai Bravu, 200', '0794125684', '2024-02-13', 'A', 'Completed', 1),
-    (11, 'Maria', 'Ionescu', '6020512345678', 'Str. Libertății, 12', '0723344556', '2024-03-05', 'B', 'Completed', 2),
-    (12, 'Andrei', 'Popa', '5011212345678', 'Bd. Unirii, 45', '0734455667', '2024-01-20', 'A', 'Completed', 1),
-    (13, 'Elena', 'Georgescu', '6020709876543', 'Str. Mihai Eminescu, 9', '0745566778', '2025-02-28', 'B', 'Active', 3),
-    (14, 'Vlad', 'Dumitrescu', '5010312345678', 'Str. Victoriei, 7', '0756677889', '2024-02-13', 'C', 'Completed', 4),
-    (15, 'Ioana', 'Stan', '6020812345678', 'Str. Carol, 21', '0767788990', '2025-03-01', 'A1', 'Active', 2);
+-- AI Study Hub: Completed Quiz Attempts
+CREATE TABLE IF NOT EXISTS QuizAttempt (
+    AttemptID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    TraineeID INTEGER NOT NULL,
+    QuizMode VARCHAR(30) NOT NULL,
+    TopicFocus VARCHAR(50),
+    TotalQuestions INTEGER NOT NULL,
+    CorrectCount INTEGER NOT NULL,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID) ON DELETE CASCADE
+);
 
-INSERT INTO Car (LicensePlate, Brand, Model, TransmissionType, AssignedInstructorID) VALUES
-    ('B-12-ABC', 'Dacia', 'Logan', 'Manual', 1),
-    ('CJ-345-XYZ', 'Renault', 'Clio', 'Automatic', 2),
-    ('IF-78-DEF', 'Volkswagen', 'Golf', 'Manual', 3),
-    ('TM-90-GHA', 'Ford', 'Focus', 'Automatic', 4),
-    ('AR-23-JKL', 'Opel', 'Corsa', 'Manual', 5);
+-- AI Study Hub: Per-Trainee Question Mastery (powers adaptive personalized quizzes)
+CREATE TABLE IF NOT EXISTS TraineeQuestionStat (
+    TraineeID INTEGER NOT NULL,
+    QuestionID INTEGER NOT NULL,
+    TimesAnswered INTEGER DEFAULT 0,
+    TimesWrong INTEGER DEFAULT 0,
+    LastWrong BOOLEAN DEFAULT FALSE,
+    LastAnsweredAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (TraineeID, QuestionID),
+    FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID) ON DELETE CASCADE,
+    FOREIGN KEY (QuestionID) REFERENCES TheoryQuestion(QuestionID) ON DELETE CASCADE
+);
 
-INSERT INTO Payment (Amount, PaymentDate, PaymentMethod, Details, TraineeID) VALUES
-    (3200.00, '2025-08-21', 'Card', 'Full payment', 1),
-    (2000.00, '2025-10-12', 'Cash', 'First installment', 2),
-    (1000.00, '2024-02-13', 'Card', 'First installment', 3),
-    (1800.00, '2024-07-01', 'Card', 'Second installment', 3),
-    (3000.00, '2024-03-06', 'Cash', 'Full payment', 4),
-    (1000.00, '2024-01-20', 'Cash', 'First installment', 5),
-    (1200.00, '2024-08-12', 'Card', 'Second installment', 5),
-    (3120.00, '2025-02-27', 'Cash', 'Full payment', 6),
-    (1500.00, '2024-02-13', 'Card', 'First installment', 7),
-    (1800.00, '2024-10-01', 'Cash', 'Second installment', 7),
-    (900.00, '2025-04-01', 'Card', 'First installment', 8);
+-- AI Study Hub: Optional AI Premium Plan (Taxa servicii AI pentru elevi)
+CREATE TABLE IF NOT EXISTS AiSubscription (
+    SubscriptionID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    TraineeID INTEGER UNIQUE NOT NULL,
+    PlanName VARCHAR(30) NOT NULL DEFAULT 'FREE',
+    MonthlyFee DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    IsActive BOOLEAN DEFAULT FALSE,
+    ActivatedAt TIMESTAMP,
+    FreeQuestionsUsed INTEGER DEFAULT 0,
+    FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID) ON DELETE CASCADE
+);
 
-INSERT INTO Exam (ExamType, ScheduledDate, Status, TraineeID) VALUES
-    ('Theoretical', '2025-12-15', 'Scheduled', 1),
-    ('Theoretical', '2026-01-20', 'Scheduled', 2),
-    ('Theoretical', '2024-06-10', 'Completed', 3),
-    ('Practical', '2024-07-25', 'Completed', 3),
-    ('Theoretical', '2024-06-01', 'Completed', 4),
-    ('Practical', '2024-08-10', 'Completed', 4),
-    ('Theoretical', '2024-04-18', 'Completed', 5),
-    ('Practical', '2024-05-05', 'Completed', 5),
-    ('Theoretical', '2025-04-30', 'Completed', 6),
-    ('Practical', '2025-11-10', 'Scheduled', 6),
-    ('Theoretical', '2024-04-18', 'Completed', 7),
-    ('Practical', '2024-08-21', 'Completed', 7),
-    ('Theoretical', '2025-06-14', 'Completed', 8),
-    ('Practical', '2025-12-02', 'Scheduled', 8);
+-- AI Study Hub: Traffic-Law Q&A Chat History
+CREATE TABLE IF NOT EXISTS AiChatMessage (
+    MessageID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    TraineeID INTEGER NOT NULL,
+    UserQuestion VARCHAR(600) NOT NULL,
+    AiAnswer VARCHAR(2000) NOT NULL,
+    MatchedTopic VARCHAR(50),
+    PoweredBy VARCHAR(40) NOT NULL,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID) ON DELETE CASCADE
+);
 
-INSERT INTO Session (SessionType, StartDateTime, EndDateTime, Status, InstructorFeedback, InstructorID, TraineeID) VALUES
-    ('Practical', '2025-08-21 09:00:00', '2025-08-21 10:30:00', 'Completed', 'Good progress', 3, 1),
-    ('Practical', '2025-10-22 11:00:00', '2025-10-22 12:30:00', 'Completed', NULL, 5, 2),
-    ('Practical', '2024-02-28 14:00:00', '2024-02-28 15:30:00', 'Completed', 'Very attentive', 1, 3),
-    ('Practical', '2024-03-24 10:00:00', '2024-03-24 11:30:00', 'Completed', 'Progressed well', 2, 4),
-    ('Practical', '2024-01-27 09:30:00', '2024-01-27 11:00:00', 'Completed', NULL, 1, 5),
-    ('Practical', '2025-11-26 13:00:00', '2025-11-26 14:30:00', 'Scheduled', NULL, 3, 6),
-    ('Practical', '2024-03-30 08:30:00', '2024-03-30 10:00:00', 'Completed', 'Excellent', 4, 7),
-    ('Practical', '2025-04-25 14:00:00', '2025-04-25 15:30:00', 'Completed', NULL, 2, 8),
-    ('Theoretical', '2025-09-01 09:00:00', '2025-09-01 11:00:00', 'Scheduled', NULL, 1, NULL),
-    ('Theoretical', '2025-08-02 14:00:00', '2025-08-02 16:00:00', 'Completed', 'All trainees understood the lesson', 2, NULL),
-    ('Theoretical', '2024-03-03 10:00:00', '2024-03-03 12:00:00', 'Completed', NULL, 3, NULL),
-    ('Theoretical', '2025-11-04 13:00:00', '2025-11-04 15:00:00', 'Scheduled', NULL, 4, NULL);
+-- Interactive Route Generator: Saved Bucharest Practice & Exam Routes
+CREATE TABLE IF NOT EXISTS PracticeRoute (
+    RouteID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    RouteName VARCHAR(120) NOT NULL,
+    City VARCHAR(50) NOT NULL DEFAULT 'Bucharest',
+    StartZone VARCHAR(80) NOT NULL,
+    Difficulty VARCHAR(25) NOT NULL CHECK(Difficulty IN ('Beginner', 'Intermediate', 'Exam Simulation')),
+    EstimatedMinutes INTEGER NOT NULL,
+    DistanceKm DECIMAL(5,1) NOT NULL,
+    FocusSkills VARCHAR(200),
+    CheckpointsJson VARCHAR(4000) NOT NULL,
+    Tips VARCHAR(600),
+    CreatedByRole VARCHAR(20) NOT NULL,
+    CreatedByUserID INTEGER,
+    IsRecommended BOOLEAN DEFAULT FALSE,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
-INSERT INTO Trainee_Session (TraineeID, SessionID) VALUES
-    (1, 9),
-    (2, 9),
-    (6, 9),
-    (8, 9),
-    (1, 10),
-    (2, 10),
-    (3, 11),
-    (4, 11),
-    (5, 11),
-    (7, 11),
-    (6, 12),
-    (8, 12);
+-- Bucharest DRPCIV Exam Sync: Available Official Exam Center Slots (Simulated Gateway)
+CREATE TABLE IF NOT EXISTS DrpcivExamSlot (
+    DrpcivSlotID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    ExternalSlotCode VARCHAR(40) UNIQUE NOT NULL,
+    ExamType VARCHAR(20) NOT NULL CHECK(ExamType IN ('Practical', 'Theoretical')),
+    ExamCenter VARCHAR(120) NOT NULL,
+    ExamDate DATE NOT NULL,
+    SlotTime VARCHAR(20) NOT NULL,
+    TotalSeats INTEGER NOT NULL,
+    AvailableSeats INTEGER NOT NULL,
+    LastSyncedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Partner Medical & Psychological Clinics (Clinici si cabinete psihologice)
+CREATE TABLE IF NOT EXISTS PartnerClinic (
+    ClinicID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    ClinicName VARCHAR(120) NOT NULL,
+    ClinicType VARCHAR(30) NOT NULL CHECK(ClinicType IN ('Medical', 'Psychological', 'Both')),
+    District VARCHAR(60) NOT NULL,
+    Address VARCHAR(180) NOT NULL,
+    Phone VARCHAR(20) NOT NULL,
+    PriceRon DECIMAL(10,2) NOT NULL,
+    PartnerDiscountPct INTEGER DEFAULT 10,
+    Rating DECIMAL(3,1) DEFAULT 4.8
+);
+
+CREATE TABLE IF NOT EXISTS ClinicAppointment (
+    AppointmentID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    TraineeID INTEGER NOT NULL,
+    ClinicID INTEGER NOT NULL,
+    CertificateType VARCHAR(30) NOT NULL CHECK(CertificateType IN ('Medical', 'Psychological')),
+    AppointmentDate DATE NOT NULL,
+    AppointmentTime VARCHAR(20) NOT NULL,
+    Status VARCHAR(25) NOT NULL CHECK(Status IN ('Booked', 'Completed', 'Cancelled')),
+    CertificateCode VARCHAR(40),
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID) ON DELETE CASCADE,
+    FOREIGN KEY (ClinicID) REFERENCES PartnerClinic(ClinicID) ON DELETE CASCADE
+);
+
+-- SaaS Revenue Model: School Subscription & Enrollment Intermediation Commission
+CREATE TABLE IF NOT EXISTS SchoolSubscription (
+    SchoolSubID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    SchoolName VARCHAR(120) NOT NULL,
+    City VARCHAR(60) NOT NULL DEFAULT 'Bucharest',
+    PlanTier VARCHAR(30) NOT NULL CHECK(PlanTier IN ('STARTER', 'PRO', 'ENTERPRISE')),
+    MonthlyFee DECIMAL(10,2) NOT NULL,
+    CommissionRatePct DECIMAL(5,2) NOT NULL DEFAULT 5.00,
+    IsActive BOOLEAN DEFAULT TRUE,
+    UpdatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Admin-Approved Instructor Change Requests submitted by Trainees
+CREATE TABLE IF NOT EXISTS InstructorChangeRequest (
+    RequestID INTEGER PRIMARY KEY AUTO_INCREMENT,
+    TraineeID INTEGER NOT NULL,
+    CurrentInstructorID INTEGER NOT NULL,
+    RequestedInstructorID INTEGER NOT NULL,
+    Reason VARCHAR(300),
+    Status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK(Status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (TraineeID) REFERENCES Trainee(TraineeID) ON DELETE CASCADE,
+    FOREIGN KEY (CurrentInstructorID) REFERENCES Instructor(InstructorID) ON DELETE CASCADE,
+    FOREIGN KEY (RequestedInstructorID) REFERENCES Instructor(InstructorID) ON DELETE CASCADE
+);

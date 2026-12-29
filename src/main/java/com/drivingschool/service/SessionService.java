@@ -3,6 +3,7 @@ package com.drivingschool.service;
 import com.drivingschool.model.Instructor;
 import com.drivingschool.model.Session;
 import com.drivingschool.model.Trainee;
+import com.drivingschool.repository.AvailabilityRepository;
 import com.drivingschool.repository.InstructorRepository;
 import com.drivingschool.repository.SessionRepository;
 import com.drivingschool.repository.TraineeRepository;
@@ -24,11 +25,16 @@ public class SessionService {
     private final SessionRepository sessionRepository;
     private final InstructorRepository instructorRepository;
     private final TraineeRepository traineeRepository;
+    private final AvailabilityRepository availabilityRepository;
 
-    public SessionService(SessionRepository sessionRepository, InstructorRepository instructorRepository, TraineeRepository traineeRepository) {
+    public SessionService(SessionRepository sessionRepository,
+                          InstructorRepository instructorRepository,
+                          TraineeRepository traineeRepository,
+                          AvailabilityRepository availabilityRepository) {
         this.sessionRepository = sessionRepository;
         this.instructorRepository = instructorRepository;
         this.traineeRepository = traineeRepository;
+        this.availabilityRepository = availabilityRepository;
     }
 
     // Get all sessions
@@ -112,6 +118,8 @@ public class SessionService {
 
         // save session
         Integer sessionId = sessionRepository.save(session);
+        availabilityRepository.markOverlappingSlotsAsBooked(
+                session.getInstructorId(), session.getStartDateTime(), session.getEndDateTime(), sessionId);
 
         // for theoretical session, add trainees to junction table
         if (session.isTheoretical() && traineeIds != null) {
@@ -189,6 +197,9 @@ public class SessionService {
         if (session == null) {
             throw new IllegalArgumentException("Session not found: " + sessionId);
         }
+
+        // Release any linked availability slot before deleting session
+        availabilityRepository.releaseSlotBySessionId(sessionId);
 
         // Trainee_Session records will be deleted automatically due to ON DELETE CASCADE
         sessionRepository.delete(sessionId);

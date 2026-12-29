@@ -43,6 +43,26 @@ public class InstructorRepository {
             // ignore if columns don't exist
         }
 
+        try {
+            instructor.setAverageRating(rs.getDouble("AverageRating"));
+        } catch (Exception ignored) {}
+
+        try {
+            instructor.setReviewCount(rs.getInt("ReviewCount"));
+        } catch (Exception ignored) {}
+
+        try {
+            instructor.setCarInfo(rs.getString("CarInfo"));
+        } catch (Exception ignored) {}
+
+        try {
+            instructor.setTransmissionType(rs.getString("TransmissionType"));
+        } catch (Exception ignored) {}
+
+        try {
+            instructor.setOpenSlotsCount(rs.getInt("OpenSlotsCount"));
+        } catch (Exception ignored) {}
+
         return instructor;
     };
 
@@ -160,5 +180,64 @@ public class InstructorRepository {
 
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class, instructorId);
         return (count != null && count > 0);
+    }
+
+    // Find all instructors enriched with average rating, review count, car info, and open booking slots
+    public List<Instructor> findAllWithRatingsAndCar() {
+        String sql = """
+                SELECT
+                    i.InstructorID, i.UserID, i.FirstName, i.LastName, i.Phone, i.HireDate,
+                    u.Username, u.Email,
+                    COALESCE((SELECT AVG(CAST(r.Rating AS DOUBLE)) FROM InstructorReview r WHERE r.InstructorID = i.InstructorID), 0.0) AS AverageRating,
+                    (SELECT COUNT(*) FROM InstructorReview r WHERE r.InstructorID = i.InstructorID) AS ReviewCount,
+                    CASE WHEN c.CarID IS NOT NULL THEN CONCAT(c.Brand, ' ', c.Model, ' (', c.TransmissionType, ')') ELSE 'No car assigned' END AS CarInfo,
+                    c.TransmissionType,
+                    (SELECT COUNT(*) FROM InstructorAvailability a
+                     WHERE a.InstructorID = i.InstructorID
+                       AND a.IsBooked = FALSE
+                       AND a.StartDateTime > CURRENT_TIMESTAMP
+                       AND NOT EXISTS (
+                           SELECT 1 FROM Session s
+                           WHERE s.InstructorID = a.InstructorID
+                             AND s.Status != 'Cancelled'
+                             AND s.StartDateTime < a.EndDateTime
+                             AND s.EndDateTime > a.StartDateTime
+                       )) AS OpenSlotsCount
+                FROM Instructor i
+                LEFT JOIN AppUser u ON i.UserID = u.UserID
+                LEFT JOIN Car c ON c.AssignedInstructorID = i.InstructorID
+                ORDER BY AverageRating DESC, ReviewCount DESC, i.FirstName ASC
+                """;
+        return jdbcTemplate.query(sql, instructorRowMapper);
+    }
+
+    // Find single instructor enriched with rating, car info, and open slots
+    public Instructor findByIdWithRatingsAndCar(Integer instructorId) {
+        String sql = """
+                SELECT
+                    i.InstructorID, i.UserID, i.FirstName, i.LastName, i.Phone, i.HireDate,
+                    u.Username, u.Email,
+                    COALESCE((SELECT AVG(CAST(r.Rating AS DOUBLE)) FROM InstructorReview r WHERE r.InstructorID = i.InstructorID), 0.0) AS AverageRating,
+                    (SELECT COUNT(*) FROM InstructorReview r WHERE r.InstructorID = i.InstructorID) AS ReviewCount,
+                    CASE WHEN c.CarID IS NOT NULL THEN CONCAT(c.Brand, ' ', c.Model, ' (', c.TransmissionType, ')') ELSE 'No car assigned' END AS CarInfo,
+                    c.TransmissionType,
+                    (SELECT COUNT(*) FROM InstructorAvailability a
+                     WHERE a.InstructorID = i.InstructorID
+                       AND a.IsBooked = FALSE
+                       AND a.StartDateTime > CURRENT_TIMESTAMP
+                       AND NOT EXISTS (
+                           SELECT 1 FROM Session s
+                           WHERE s.InstructorID = a.InstructorID
+                             AND s.Status != 'Cancelled'
+                             AND s.StartDateTime < a.EndDateTime
+                             AND s.EndDateTime > a.StartDateTime
+                       )) AS OpenSlotsCount
+                FROM Instructor i
+                LEFT JOIN AppUser u ON i.UserID = u.UserID
+                LEFT JOIN Car c ON c.AssignedInstructorID = i.InstructorID
+                WHERE i.InstructorID = ?
+                """;
+        List<Instructor> list = jdbcTemplate.query(sql, instructorRowMapper, instructorId);
+        return list.isEmpty() ? null : list.getFirst();
     }
 }

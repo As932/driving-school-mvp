@@ -2,11 +2,17 @@ package com.drivingschool.controller;
 
 import com.drivingschool.model.*;
 import com.drivingschool.repository.*;
+import com.drivingschool.service.AiStudyHubService;
+import com.drivingschool.service.InstructorReviewService;
+import com.drivingschool.service.SaaSRevenueService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -31,19 +37,28 @@ public class AdminDashboardController {
     private final PaymentRepository paymentRepository;
     private final ExamRepository examRepository;
     private final SessionRepository sessionRepository;
+    private final AiStudyHubService aiStudyHubService;
+    private final SaaSRevenueService saasRevenueService;
+    private final InstructorReviewService reviewService;
 
     public AdminDashboardController(TraineeRepository traineeRepository,
                                     InstructorRepository instructorRepository,
                                     CarRepository carRepository,
                                     PaymentRepository paymentRepository,
                                     ExamRepository examRepository,
-                                    SessionRepository sessionRepository) {
+                                    SessionRepository sessionRepository,
+                                    AiStudyHubService aiStudyHubService,
+                                    SaaSRevenueService saasRevenueService,
+                                    InstructorReviewService reviewService) {
         this.traineeRepository = traineeRepository;
         this.instructorRepository = instructorRepository;
         this.carRepository = carRepository;
         this.paymentRepository = paymentRepository;
         this.examRepository = examRepository;
         this.sessionRepository = sessionRepository;
+        this.aiStudyHubService = aiStudyHubService;
+        this.saasRevenueService = saasRevenueService;
+        this.reviewService = reviewService;
     }
 
     /**
@@ -115,6 +130,13 @@ public class AdminDashboardController {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         stats.put("monthlyRevenue", monthlyRevenue.doubleValue());
 
+        // AI Pro subscription metrics (Taxa servicii AI pentru elevi)
+        stats.put("aiProSubscribers", aiStudyHubService.getActiveProSubscribersCount());
+        stats.put("aiMonthlyRevenue", aiStudyHubService.getMonthlyAiRevenue().doubleValue());
+
+        // Full 3-stream SaaS platform revenue summary
+        SaaSRevenueService.PlatformRevenueSummary revenueSummary = saasRevenueService.getPlatformRevenueSummary();
+
         // recent enrollments
         List<Trainee> recentTrainees = trainees.stream()
                 .sorted((t1, t2) -> t2.getEnrollmentDate().compareTo(t1.getEnrollmentDate()))
@@ -137,11 +159,26 @@ public class AdminDashboardController {
 
         // add to model
         model.addAttribute("stats", stats);
+        model.addAttribute("revenueSummary", revenueSummary);
+        model.addAttribute("pendingChangeRequestsCount", reviewService.countPendingChangeRequests());
         model.addAttribute("recentTrainees", recentTrainees);
         model.addAttribute("recentPayments", recentPayments);
         model.addAttribute("upcomingSessions", upcomingSessionsList);
         model.addAttribute("username", username);
 
         return "admin/dashboard";
+    }
+
+    /**
+     * Switch the driving school's SaaS subscription tier (Abonament SaaS)
+     * URL: POST /admin/saas/plan
+     */
+    @PostMapping("/saas/plan")
+    public String updateSaasPlan(@RequestParam String planTier, RedirectAttributes redirectAttributes) {
+        SchoolSubscription updated = saasRevenueService.updateSchoolPlan(planTier);
+        redirectAttributes.addFlashAttribute("successMessage",
+                "School SaaS Plan updated to " + updated.getPlanTier()
+                        + " (" + updated.getMonthlyFee() + " RON/mo • " + updated.getCommissionRatePct() + "% enrollment commission).");
+        return "redirect:/admin/dashboard";
     }
 }

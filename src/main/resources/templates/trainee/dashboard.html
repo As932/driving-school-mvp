@@ -395,9 +395,37 @@
 
     <!-- Quick Actions -->
     <div class="quick-actions">
+        <a href="/trainee/ai-hub" class="btn" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white;">🤖 AI Study Hub</a>
+        <a href="/trainee/routes" class="btn" style="background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%); color: white;">🗺️ Bucharest Routes</a>
+        <a href="/trainee/book" class="btn btn-primary">🗓️ Book a Lesson</a>
+        <a href="/trainee/instructors" class="btn btn-primary">⭐ Instructors & Reviews</a>
         <a href="/trainee/sessions" class="btn btn-primary">📅 My Sessions</a>
         <a href="/trainee/payments" class="btn btn-primary">💰 My Payments</a>
-        <a href="/trainee/exams" class="btn btn-primary">📝 My Exams</a>
+        <a href="/trainee/exams" class="btn btn-primary">🏛️ DRPCIV Exams</a>
+        <a href="/trainee/clinics" class="btn btn-primary">🏥 Clinics & Dosar</a>
+    </div>
+
+    <!-- Assigned Instructor Card -->
+    <div class="card" th:if="${assignedInstructor != null}" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+        <div>
+            <div style="font-size: 12px; font-weight: 700; color: #11998e; letter-spacing: 0.5px;">MY ASSIGNED INSTRUCTOR</div>
+            <div style="font-size: 20px; font-weight: 700; color: #2d3748; margin-top: 4px;">
+                <span th:text="${assignedInstructor.fullName}">Vasile Stanciu</span>
+                <span th:if="${assignedInstructor.topRated}"
+                      style="background: #fef3c7; color: #92400e; padding: 3px 10px; border-radius: 12px; font-size: 12px; margin-left: 6px;">🏆 Top Rated</span>
+            </div>
+            <div style="font-size: 14px; color: #6c757d; margin-top: 4px;">
+                ★ <strong style="color: #f59e0b;" th:text="${assignedInstructor.reviewCount > 0 ? #numbers.formatDecimal(assignedInstructor.averageRating, 1, 1) : 'New'}">5.0</strong>
+                (<span th:text="${assignedInstructor.reviewCount}">2</span> reviews)
+                &nbsp;•&nbsp; 🚗 <span th:text="${assignedInstructor.carInfo}">VW Golf (Manual)</span>
+                &nbsp;•&nbsp; 🗓️ <strong th:text="${assignedInstructor.openSlotsCount}">4</strong> open slot(s)
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="/trainee/book" class="btn btn-primary">🗓️ Book Next Slot</a>
+            <a th:href="@{/trainee/instructors/{id}(id=${assignedInstructor.instructorId})}" class="btn" style="background: #fff3cd; color: #856404;">⭐ Leave a Review</a>
+            <a href="/trainee/instructors" class="btn" style="background: #e9ecef; color: #495057;">⭐ Browse Instructors</a>
+        </div>
     </div>
 
     <!-- Statistics -->

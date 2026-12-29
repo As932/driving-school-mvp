@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${quizTitle + ' - Driving School'}">DRPCIV Theory Quiz</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 920px; margin: 0 auto; }
+        .header {
+            background: white;
+            padding: 26px 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header h1 { color: #11998e; font-size: 25px; }
+        .question-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #11998e;
+        }
+        .question-card.adaptive { border-left-color: #6366f1; }
+        .q-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-topic { background: #e0f2fe; color: #075985; }
+        .badge-reason { background: #eef2ff; color: #4338ca; }
+        .badge-missed { background: #fee2e2; color: #991b1b; }
+        .q-text {
+            font-size: 17px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 16px;
+            line-height: 1.45;
+        }
+        .option-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 13px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f8fafc;
+        }
+        .option-label:hover { border-color: #11998e; background: #f0fdf9; }
+        .option-label input[type="radio"] { margin-top: 3px; transform: scale(1.2); accent-color: #11998e; }
+        .submit-bar {
+            background: white;
+            padding: 20px 26px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        .btn-outline { background: white; color: #475569; border: 2px solid #cbd5e1; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h1 th:text="${quizTitle}">📝 DRPCIV Theory Quiz</h1>
+            <p style="color: #64748b; margin-top: 4px;">
+                Answer all <strong th:text="${questions.size()}">10</strong> questions. Passing threshold: <strong>80%+</strong>.
+            </p>
+        </div>
+        <a href="/trainee/ai-hub" class="btn btn-outline" style="padding: 9px 16px; font-size: 13px;">← Exit Quiz</a>
+    </div>
+
+    <form th:action="@{/trainee/ai-hub/quiz/submit}" method="post">
+        <input type="hidden" name="quizMode" th:value="${quizMode}"/>
+        <input type="hidden" name="topicFocus" th:value="${topicFocus}"/>
+
+        <div class="question-card"
+             th:each="q, iter : ${questions}"
+             th:classappend="${quizMode == 'PERSONALIZED' ? 'adaptive' : ''}">
+            <input type="hidden" name="questionIds" th:value="${q.questionId}"/>
+
+            <div class="q-meta">
+                <div>
+                    <strong style="color: #64748b; font-size: 13px;"
+                            th:text="'Question ' + ${iter.index + 1} + ' of ' + ${questions.size()}">Question 1 of 10</strong>
+                    &nbsp;
+                    <span class="badge badge-topic" th:text="${q.topic + ' • ' + q.difficulty}">Priority • Medium</span>
+                </div>
+                <span th:if="${q.adaptiveReason != null}"
+                      class="badge"
+                      th:classappend="${q.adaptiveReason == 'Previously Missed' ? 'badge-missed' : 'badge-reason'}"
+                      th:text="${q.adaptiveReason == 'Previously Missed' ? '🔁 Previously Missed' : '🎯 ' + q.adaptiveReason}">
+                    Adaptive Reason
+                </span>
+            </div>
+
+            <div class="q-text" th:text="${q.questionText}">Question text goes here?</div>
+
+            <label class="option-label">
+                <input type="radio" th:name="'answer_' + ${q.questionId}" value="A" required/>
+                <span><strong>A.</strong> <span th:text="${q.optionA}">Option A</span></span>
+            </label>
+            <label class="option-label">
+                <input type="radio" th:name="'answer_' + ${q.questionId}" value="B" required/>
+                <span><strong>B.</strong> <span th:text="${q.optionB}">Option B</span></span>
+            </label>
+            <label class="option-label">
+                <input type="radio" th:name="'answer_' + ${q.questionId}" value="C" required/>
+                <span><strong>C.</strong> <span th:text="${q.optionC}">Option C</span></span>
+            </label>
+        </div>
+
+        <div class="submit-bar">
+            <span style="color: #475569; font-size: 14px;">
+                Instant AI feedback & DRPCIV legal explanations will appear right after submission.
+            </span>
+            <button type="submit" class="btn btn-primary">✅ Submit & Grade Quiz</button>
+        </div>
+    </form>
+</div>
+</body>
+</html>

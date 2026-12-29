@@ -23,4 +23,26 @@ public class Instructor {
     // for joins - not in database
     private String username;
     private String email;
+
+    // enriched display fields for directory, ratings & availability
+    private Double averageRating;
+    private Integer reviewCount;
+    private String carInfo;
+    private String transmissionType;
+    private Integer openSlotsCount;
+
+    public String getFullName() {
+        return (firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "");
+    }
+
+    public boolean isTopRated() {
+        return averageRating != null && averageRating >= 4.5 && reviewCount != null && reviewCount >= 2;
+    }
+
+    public int getYearsOfExperience() {
+        if (hireDate == null) {
+            return 0;
+        }
+        return Math.max(0, LocalDate.now().getYear() - hireDate.getYear());
+    }
 }

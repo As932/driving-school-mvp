@@ -1,8 +1,10 @@
 package com.drivingschool.controller;
 
 import com.drivingschool.model.Instructor;
+import com.drivingschool.model.InstructorChangeRequest;
 import com.drivingschool.model.Trainee;
 import com.drivingschool.repository.InstructorRepository;
+import com.drivingschool.service.InstructorReviewService;
 import com.drivingschool.service.TraineeService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,10 +30,14 @@ public class TraineeController {
 
     private final TraineeService traineeService;
     private final InstructorRepository instructorRepository;
+    private final InstructorReviewService reviewService;
 
-    public TraineeController(TraineeService traineeService, InstructorRepository instructorRepository) {
+    public TraineeController(TraineeService traineeService,
+                             InstructorRepository instructorRepository,
+                             InstructorReviewService reviewService) {
         this.traineeService = traineeService;
         this.instructorRepository = instructorRepository;
+        this.reviewService = reviewService;
     }
 
     /**
@@ -56,13 +62,47 @@ public class TraineeController {
 
         Integer activeCount = traineeService.getCountByStatus("Active");
         Integer completedCount = traineeService.getCountByStatus("Completed");
+        List<InstructorChangeRequest> pendingRequests = reviewService.getPendingChangeRequests();
 
         model.addAttribute("trainees", trainees);
         model.addAttribute("activeCount", activeCount);
         model.addAttribute("completedCount", completedCount);
+        model.addAttribute("pendingChangeRequests", pendingRequests);
         model.addAttribute("currentStatus", status);
 
         return "admin/trainee-list";
+    }
+
+    /**
+     * Admin approves a trainee's instructor change request and reassigns the instructor
+     * URL: POST /admin/trainees/instructor-requests/{id}/approve
+     */
+    @PostMapping("/instructor-requests/{id}/approve")
+    public String approveInstructorChange(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
+        try {
+            InstructorChangeRequest req = reviewService.approveInstructorChangeRequest(id);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Approved! " + req.getTraineeName() + " has been reassigned to " + req.getRequestedInstructorName() + ".");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/admin/trainees";
+    }
+
+    /**
+     * Admin rejects a trainee's instructor change request
+     * URL: POST /admin/trainees/instructor-requests/{id}/reject
+     */
+    @PostMapping("/instructor-requests/{id}/reject")
+    public String rejectInstructorChange(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
+        try {
+            InstructorChangeRequest req = reviewService.rejectInstructorChangeRequest(id);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Rejected instructor change request for " + req.getTraineeName() + ".");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/admin/trainees";
     }
 
     /**

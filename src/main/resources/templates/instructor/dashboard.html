@@ -308,7 +308,11 @@
 <div class="container">
     <!-- Header -->
     <div class="header">
-        <h1>👨‍🏫 Instructor Dashboard</h1>
+        <h1>
+            👨‍🏫 Instructor Dashboard
+            <span th:if="${instructor.topRated}"
+                  style="background: #fef3c7; color: #92400e; padding: 5px 14px; border-radius: 20px; font-size: 14px; vertical-align: middle; margin-left: 8px;">🏆 Top Rated</span>
+        </h1>
         <p class="subtitle">Welcome back, <span th:text="${instructor.firstName + ' ' + instructor.lastName}">Instructor Name</span>!</p>
     </div>
 
@@ -326,16 +330,24 @@
 
     <!-- Quick Actions -->
     <div class="quick-actions">
-        <a href="/instructor/schedule" class="btn btn-primary">📅 View My Schedule</a>
+        <a href="/instructor/availability" class="btn btn-primary">🕒 Manage Availability</a>
+        <a href="/instructor/schedule" class="btn btn-primary">📅 Manage My Schedule</a>
+        <a href="/instructor/routes" class="btn" style="background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%); color: white;">🗺️ Bucharest Routes</a>
+        <a href="/instructor/reviews" class="btn btn-primary">⭐ My Reviews (<span th:text="${stats.reviewCount}">0</span>)</a>
         <a href="/instructor/trainees" class="btn btn-primary">👥 My Trainees</a>
     </div>
 
     <!-- Statistics -->
     <div class="stats-grid">
         <div class="stat-card">
-            <div class="icon">📊</div>
-            <div class="number" th:text="${stats.totalSessions}">0</div>
-            <div class="label">Total Sessions</div>
+            <div class="icon">⭐</div>
+            <div class="number" style="color: #f59e0b;" th:text="${stats.reviewCount > 0 ? #numbers.formatDecimal(stats.averageRating, 1, 1) : '—'}">5.0</div>
+            <div class="label" th:text="'Rating (' + ${stats.reviewCount} + ' reviews)'">Rating</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">🕒</div>
+            <div class="number" th:text="${stats.openSlots}">0</div>
+            <div class="label">Open Booking Slots</div>
         </div>
         <div class="stat-card">
             <div class="icon">📅</div>
@@ -419,6 +431,28 @@
         <div class="no-data" th:if="${#lists.isEmpty(completedSessions)}">
             <div class="icon">✅</div>
             <p>No completed sessions yet</p>
+        </div>
+    </div>
+
+    <!-- Recent Trainee Reviews -->
+    <div class="card" style="margin-top: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid #f0f0f0;">
+            <h2 style="margin: 0; padding: 0; border: none;">⭐ Recent Trainee Reviews</h2>
+            <a href="/instructor/reviews" class="btn btn-primary" style="padding: 7px 14px; font-size: 13px;">View All Reviews</a>
+        </div>
+        <div th:if="${not #lists.isEmpty(recentReviews)}">
+            <div class="feedback-item" th:each="rev : ${recentReviews}">
+                <div class="session-info">
+                    <strong th:text="${rev.traineeName}">Trainee</strong>
+                    &nbsp;—&nbsp;
+                    <span style="color: #f59e0b; font-size: 15px;" th:text="${'★'.repeat(rev.rating) + '☆'.repeat(5 - rev.rating)}">★★★★★</span>
+                </div>
+                <div class="feedback-text" th:text="${rev.comment != null && !rev.comment.isEmpty() ? rev.comment : 'No written comment.'}">Review comment</div>
+            </div>
+        </div>
+        <div class="no-data" th:if="${#lists.isEmpty(recentReviews)}">
+            <div class="icon">⭐</div>
+            <p>No trainee reviews yet</p>
         </div>
     </div>
 </div>

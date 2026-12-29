@@ -254,6 +254,7 @@
             <tr>
                 <th>ID</th>
                 <th>Name</th>
+                <th>Rating</th>
                 <th>Phone</th>
                 <th>Email</th>
                 <th>Hire Date</th>
@@ -265,8 +266,16 @@
             <tr th:each="instructor : ${instructors}">
                 <td th:text="${instructor.instructorId}">1</td>
                 <td>
-                    <strong th:text="${instructor.firstName + ' ' + instructor.lastName}">John Doe</strong><br>
+                    <strong th:text="${instructor.firstName + ' ' + instructor.lastName}">John Doe</strong>
+                    <span th:if="${instructor.topRated}"
+                          style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; margin-left: 4px;">🏆 Top</span><br>
                     <small style="color: #6c757d;" th:text="${instructor.username}">username</small>
+                </td>
+                <td>
+                    <span style="color: #f59e0b; font-weight: 700;"
+                          th:text="${instructor.reviewCount != null and instructor.reviewCount > 0 ? '★ ' + #numbers.formatDecimal(instructor.averageRating, 1, 1) : 'No reviews'}">★ 5.0</span><br>
+                    <small style="color: #6c757d;" th:if="${instructor.reviewCount != null and instructor.reviewCount > 0}"
+                           th:text="${instructor.reviewCount} + ' review(s)'">2 reviews</small>
                 </td>
                 <td th:text="${instructor.phone}">0712345678</td>
                 <td th:text="${instructor.email}">email@example.com</td>

@@ -223,6 +223,46 @@
         <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
         <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
 
+        <!-- Pending Instructor Change Requests (Admin Approval Required) -->
+        <div th:if="${pendingChangeRequests != null and not #lists.isEmpty(pendingChangeRequests)}"
+             style="background: #fffbeb; border: 2px solid #f59e0b; border-radius: 10px; padding: 20px; margin-bottom: 24px;">
+            <h2 style="color: #92400e; font-size: 18px; margin-bottom: 12px;">
+                🔄 Pending Instructor Change Requests (<span th:text="${pendingChangeRequests.size()}">0</span>)
+            </h2>
+            <p style="font-size: 13px; color: #78350f; margin-bottom: 14px;">
+                Trainees cannot switch instructors directly. Review and approve or reject requested instructor changes below:
+            </p>
+            <table>
+                <thead>
+                <tr>
+                    <th>Trainee</th>
+                    <th>Current Instructor</th>
+                    <th>Requested Instructor</th>
+                    <th>Reason</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="req : ${pendingChangeRequests}">
+                    <td><strong th:text="${req.traineeName}">Trainee</strong></td>
+                    <td th:text="${req.currentInstructorName}">Current</td>
+                    <td><strong style="color: #0d7a71;" th:text="${req.requestedInstructorName}">Requested</strong></td>
+                    <td th:text="${req.reason != null ? req.reason : '-'}">Reason</td>
+                    <td>
+                        <div class="actions">
+                            <form th:action="@{/admin/trainees/instructor-requests/{id}/approve(id=${req.requestId})}" method="post" style="display: inline;">
+                                <button type="submit" class="btn btn-sm" style="background: #28a745; color: white;">✅ Approve & Reassign</button>
+                            </form>
+                            <form th:action="@{/admin/trainees/instructor-requests/{id}/reject(id=${req.requestId})}" method="post" style="display: inline;">
+                                <button type="submit" class="btn btn-danger btn-sm">✖ Reject</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
         <!-- Statistics -->
         <div class="stats-grid">
             <div class="stat-card">

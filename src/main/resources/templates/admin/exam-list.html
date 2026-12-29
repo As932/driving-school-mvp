@@ -39,6 +39,10 @@
         .badge-practical { background: #d4edda; color: #155724; }
         .badge-scheduled { background: #fff3cd; color: #856404; }
         .badge-completed { background: #d1ecf1; color: #0c5460; }
+        .badge-passed { background: #d4edda; color: #155724; }
+        .badge-cancelled { background: #f8d7da; color: #721c24; }
+        .badge-synced { background: #d1fae5; color: #047857; }
+        .code-pill { font-family: monospace; font-size: 12px; background: #f1f5f9; padding: 3px 7px; border-radius: 5px; font-weight: 700; }
         .no-data { text-align: center; padding: 40px; color: #6c757d; }
     </style>
 </head>
@@ -58,6 +62,7 @@
             <div class="stat-card"><div class="stat-number" th:text="${stats.completedExams}">0</div><div class="stat-label">Completed</div></div>
             <div class="stat-card"><div class="stat-number" th:text="${stats.theoreticalExams}">0</div><div class="stat-label">Theoretical</div></div>
             <div class="stat-card"><div class="stat-number" th:text="${stats.practicalExams}">0</div><div class="stat-label">Practical</div></div>
+            <div class="stat-card"><div class="stat-number" th:text="${syncedCount}">0</div><div class="stat-label">DRPCIV Synced</div></div>
         </div>
 
         <!-- User Info & Logout Bar -->
@@ -81,7 +86,12 @@
                 <a href="/admin/exams" class="btn btn-primary btn-sm">📝 Exams</a>
                 <a href="/admin/sessions" class="btn btn-secondary btn-sm">📅 Sessions</a>
             </div>
-            <a href="/admin/exams/add" class="btn btn-primary">+ Schedule Exam</a>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <form th:action="@{/admin/exams/sync-drpciv}" method="post" style="display: inline;">
+                    <button type="submit" class="btn btn-info">🔄 Sync All with DRPCIV</button>
+                </form>
+                <a href="/admin/exams/add" class="btn btn-primary">+ Schedule Exam</a>
+            </div>
         </div>
 
         <!-- Filter Buttons -->
@@ -94,7 +104,7 @@
 
         <table th:if="${not #lists.isEmpty(exams)}">
             <thead>
-            <tr><th>ID</th><th>Trainee</th><th>Type</th><th>Date</th><th>Status</th><th>Actions</th></tr>
+            <tr><th>ID</th><th>Trainee</th><th>Type</th><th>Date & Center</th><th>DRPCIV Code</th><th>Status</th><th>Sync</th><th>Actions</th></tr>
             </thead>
             <tbody>
             <tr th:each="exam : ${exams}">
@@ -104,10 +114,25 @@
                     <span th:if="${exam.examType == 'Theoretical'}" class="badge badge-theoretical">Theoretical</span>
                     <span th:if="${exam.examType == 'Practical'}" class="badge badge-practical">Practical</span>
                 </td>
-                <td th:text="${#temporals.format(exam.scheduledDate, 'dd-MM-yyyy')}">01-01-2024</td>
+                <td>
+                    <strong th:text="${#temporals.format(exam.scheduledDate, 'dd-MM-yyyy')}">01-01-2024</strong>
+                    <span th:if="${exam.slotTime != null}" th:text="' ' + ${exam.slotTime}" style="color: #6c757d; font-size: 12px;">09:00</span><br/>
+                    <small style="color: #6c757d;" th:text="${exam.examCenter != null ? exam.examCenter : 'Local Schedule'}">Center</small>
+                </td>
+                <td>
+                    <span class="code-pill" th:if="${exam.drpcivConfirmationCode != null}" th:text="${exam.drpcivConfirmationCode}">DRPCIV-B-...</span>
+                    <span th:if="${exam.drpcivConfirmationCode == null}" style="color: #adb5bd;">—</span>
+                </td>
                 <td>
                     <span th:if="${exam.status == 'Scheduled'}" class="badge badge-scheduled">Scheduled</span>
                     <span th:if="${exam.status == 'Completed'}" class="badge badge-completed">Completed</span>
+                    <span th:if="${exam.status == 'Passed'}" class="badge badge-passed">Passed</span>
+                    <span th:if="${exam.status == 'Failed' or exam.status == 'Cancelled'}" class="badge badge-cancelled" th:text="${exam.status}">Cancelled</span>
+                </td>
+                <td>
+                    <span th:if="${exam.synced}" class="badge badge-synced">✅ SYNCED</span>
+                    <span th:if="${!exam.synced}" class="badge" style="background:#f1f5f9;color:#475569;"
+                          th:text="${exam.drpcivSyncStatus != null ? exam.drpcivSyncStatus : 'LOCAL'}">LOCAL</span>
                 </td>
                 <td>
                     <div class="actions">
